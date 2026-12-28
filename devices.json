@@ -1,0 +1,157 @@
+{
+ "namespace": "dotship",
+ "kind": "device-registry",
+ "privacy": "Public name, private door. No addresses, hostnames or credentials are published here.",
+ "devices": [
+  {
+   "name": "chromebook",
+   "handle": "chromebook.dotship",
+   "role": "Hub",
+   "device": "HP Chromebook x360 (Linux)",
+   "capabilities": [
+    "Codex builder lane",
+    "Jellyfin media server",
+    "DVD ripping + encode queue",
+    "ClickFree vault host"
+   ],
+   "connector": "MCP / HomeRelay",
+   "wantprompt_tools": [
+    "proof + CI-gate checks",
+    "model-succession radar"
+   ],
+   "francobase_keys": [
+    "device:chromebook:status",
+    "device:chromebook:queue"
+   ],
+   "status": "registered",
+   "setup": "Open Terminal (Linux) and leave it open; the hub registers itself, private door stays on the home network."
+  },
+  {
+   "name": "nexbox",
+   "handle": "nexbox.dotship",
+   "role": "Media endpoint",
+   "device": "Nexbox A95X-B7N (CoreELEC)",
+   "capabilities": [
+    "Kodi playback",
+    "Jellyfin client",
+    "Wired gigabit endpoint"
+   ],
+   "connector": "DLNA / Jellyfin client",
+   "wantprompt_tools": [
+    "media prompts"
+   ],
+   "francobase_keys": [
+    "device:nexbox:status",
+    "device:nexbox:now-playing"
+   ],
+   "status": "registered",
+   "setup": "Boot CoreELEC from USB; point the Jellyfin client at the hub on the private network."
+  },
+  {
+   "name": "pixel",
+   "handle": "pixel.dotship",
+   "role": "Sensor / remote",
+   "device": "Pixel phone",
+   "capabilities": [
+    "Remote control",
+    "Photo source",
+    "Auth approvals"
+   ],
+   "connector": "Tailscale-private",
+   "wantprompt_tools": [
+    "mobile prompts"
+   ],
+   "francobase_keys": [
+    "device:pixel:status"
+   ],
+   "status": "registered",
+   "setup": "Join the private network; approvals stay on-device."
+  },
+  {
+   "name": "ea9500",
+   "handle": "ea9500.dotship",
+   "role": "Network",
+   "device": "Linksys EA9500 router (bridge)",
+   "capabilities": [
+    "Wired bridge leg",
+    "Wi-Fi coverage"
+   ],
+   "connector": "Network (private admin)",
+   "wantprompt_tools": [],
+   "francobase_keys": [
+    "device:ea9500:status"
+   ],
+   "status": "registered",
+   "setup": "Power-cycle first on any fault; admin stays private, never published."
+  },
+  {
+   "name": "gs605",
+   "handle": "gs605.dotship",
+   "role": "Network",
+   "device": "Netgear GS605 switch",
+   "capabilities": [
+    "Gigabit wired legs",
+    "Spare ports for new devices"
+   ],
+   "connector": "Network (unmanaged)",
+   "wantprompt_tools": [],
+   "francobase_keys": [
+    "device:gs605:ports"
+   ],
+   "status": "registered",
+   "setup": "Plug in; front lights show link. No admin surface exists."
+  },
+  {
+   "name": "lg-bpm53",
+   "handle": "lg-bpm53.dotship",
+   "role": "Media endpoint",
+   "device": "LG BPM53 Blu-ray player",
+   "capabilities": [
+    "DLNA playback",
+    "USB playback"
+   ],
+   "connector": "DLNA",
+   "wantprompt_tools": [],
+   "francobase_keys": [
+    "device:lg-bpm53:status"
+   ],
+   "status": "registered",
+   "setup": "Same network as the hub; browse DLNA shares from the player."
+  },
+  {
+   "name": "clickfree",
+   "handle": "clickfree.dotship",
+   "role": "Storage node",
+   "device": "ClickFree vault drive",
+   "capabilities": [
+    "Movie vault",
+    "Cold archive sync"
+   ],
+   "connector": "HomeRelay / hub-attached",
+   "wantprompt_tools": [],
+   "francobase_keys": [
+    "device:clickfree:free-space",
+    "device:clickfree:last-sync"
+   ],
+   "status": "registered",
+   "setup": "Attached to the hub; sync runs hands-off."
+  },
+  {
+   "name": "t-key",
+   "handle": "t-key.dotship",
+   "role": "Storage node",
+   "device": "T-Key mirror drive",
+   "capabilities": [
+    "Vault mirror",
+    "Offline copy"
+   ],
+   "connector": "Hub-attached",
+   "wantprompt_tools": [],
+   "francobase_keys": [
+    "device:t-key:last-mirror"
+   ],
+   "status": "registered",
+   "setup": "Plug into the hub to refresh the mirror; real-read checks only."
+  }
+ ]
+}
