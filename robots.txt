@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://jarrenmopar-star.github.io/dotship/sitemap.xml
