@@ -1,0 +1,76 @@
+{
+ "namespace": "dotship",
+ "automations": [
+  {
+   "id": "rip-finished",
+   "name": "Rip finished \u2192 library \u2192 ping",
+   "trigger": "Encode completes on chromebook.dotship",
+   "steps": [
+    "Verify complete file (real read)",
+    "Add to Jellyfin library",
+    "Eject + ping ready-for-next-disc"
+   ],
+   "gate": "auto",
+   "status": "live-pattern"
+  },
+  {
+   "id": "device-drop-watchdog",
+   "name": "Device-drop watchdog",
+   "trigger": "Heartbeat missed for a registered device",
+   "steps": [
+    "Re-check once (stale-mount trap)",
+    "Alert with device name + last seen",
+    "Suggest power-cycle first for network gear"
+   ],
+   "gate": "alert-only",
+   "status": "planned"
+  },
+  {
+   "id": "presence-modes",
+   "name": "Presence away/home modes",
+   "trigger": "pixel.dotship joins/leaves home network",
+   "steps": [
+    "Away: pause heavy jobs, keep media reachable privately",
+    "Home: resume queues"
+   ],
+   "gate": "approval",
+   "status": "planned"
+  },
+  {
+   "id": "media-push",
+   "name": "Media push to TV",
+   "trigger": "'Play X on the TV box'",
+   "steps": [
+    "Resolve nexbox.dotship / lg-bpm53.dotship",
+    "Push via Jellyfin/DLNA on private network"
+   ],
+   "gate": "approval",
+   "status": "planned"
+  },
+  {
+   "id": "storage-sync",
+   "name": "Storage sync state",
+   "trigger": "New library items",
+   "steps": [
+    "Sync hub \u2192 clickfree.dotship",
+    "Mirror to t-key.dotship when attached",
+    "Report free space honestly"
+   ],
+   "gate": "auto",
+   "status": "live-pattern"
+  },
+  {
+   "id": "morning-house",
+   "name": "Morning house status",
+   "trigger": "6 AM brief",
+   "steps": [
+    "Device heartbeats",
+    "Storage free space",
+    "Queue depth",
+    "One flagged action max"
+   ],
+   "gate": "auto",
+   "status": "planned"
+  }
+ ]
+}

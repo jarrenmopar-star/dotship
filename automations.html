@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DotShip Automations — the founder's house runs on DotShip</title>
+<meta name="description" content="Household automations catalog: rip-finished pings, device watchdog, presence modes, media push, storage sync, morning house status. Capabilities only — no addresses, no fake online status.">
+<style>
+:root{--bg:#070b18;--card:#111936;--ink:#eef1ff;--mut:#9aa6cc;--acc:#5eead4;--acc2:#fbbf24;--line:#26305a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#14324a,transparent),var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px 70px}header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.logo{font-weight:900;font-size:24px}.logo span{color:var(--acc)}nav a{color:var(--mut);margin-left:15px;text-decoration:none;font-size:14px}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.08;margin:42px 0 12px}h1 em{color:var(--acc);font-style:normal}
+.sub{color:var(--mut);font-size:17px;max-width:720px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px;margin-top:18px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}.tile p{color:var(--mut);font-size:14px;margin:6px 0}
+.tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2);display:block}
+code{background:#0d1430;border:1px solid var(--line);border-radius:8px;padding:2px 7px;font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:26px 0}a{color:var(--acc)}footer{color:var(--mut);font-size:13px;margin-top:44px}
+</style></head><body><div class="wrap">
+<header><div class="logo">dot<span>ship</span></div><nav><a href="index.html">Claim</a><a href="devices.html">Devices</a><a href="automations.html">Automations</a><a href="index.html#connectors">Connectors</a></nav></header>
+<h1>The founder's house <em>runs on DotShip.</em></h1>
+<p class="sub">Eight devices named, six automations catalogued, one rule: public name, private door. This page shows capabilities and honest status — live-pattern means it already happens by hand-off pattern today, planned means spec'd, not faked.</p>
+<div class="grid" id="grid"></div>
+<section class="card"><h2 style="margin-top:0">House health score</h2><p id="health">Loading…</p>
+<p style="color:var(--mut)">Computed from registry completeness today. Live uptime/storage/network join the score when heartbeats report — labeled planned until then, never invented.</p></section>
+<section class="card"><h2 style="margin-top:0">Agent control, gated</h2>
+<p>MCP tools <code>list_devices</code> and <code>device_status</code> are read-only. <code>device_action</code> allowlists read actions; anything state-changing (play, eject, sync, restart, power) returns <strong>pending-approval</strong> and executes nothing. FrancoBase holds events, heartbeats, queues and action approvals — schema: <a href="francobase-device-schema.json">francobase-device-schema.json</a>.</p>
+<p style="color:var(--mut)">Machine-readable: <a href="automations.json">automations.json</a> · <a href="devices.json">devices.json</a> · <a href="house-health.json">house-health.json</a></p></section>
+<footer>DotShip automations — capabilities only. No addresses, hostnames, credentials or private links on this page.</footer>
+</div><script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+fetch("automations.json").then(r=>r.json()).then(j=>{
+ document.getElementById("grid").innerHTML=j.automations.map(a=>`<div class="tile"><span class="tag">${esc(a.status)} · gate: ${esc(a.gate)}</span><b>${esc(a.name)}</b><p><strong>Trigger:</strong> ${esc(a.trigger)}</p><p>${a.steps.map(esc).join(" → ")}</p></div>`).join("");});
+fetch("house-health.json").then(r=>r.json()).then(h=>{
+ document.getElementById("health").innerHTML=`<strong style="font-size:30px;color:var(--acc)">${h.score}/100</strong> — ${esc(h.basis)}. ${h.complete}/${h.devices} devices complete. Live uptime: ${esc(h.live_uptime)}.`;});
+</script></body></html>

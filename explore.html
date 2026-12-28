@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Explore DotShip — builder names, capabilities, trust labels</title>
+<meta name="description" content="Explore the DotShip registry: search by capability, filter verified-owner vs self-reported, founder pool first. One free name = human page + agent card + MCP + device registry.">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#070b18;color:#eef1ff;line-height:1.55}.wrap{max-width:1080px;margin:0 auto;padding:32px 18px 70px}
+a{color:#5eead4}.mut{color:#9aa6cc}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:16px}
+.tile{background:#111936;border:1px solid #26305a;border-radius:14px;padding:17px}.tile p{color:#9aa6cc;font-size:14px;margin:6px 0}
+.pill{display:inline-block;border:1px solid #33407a;border-radius:999px;padding:2px 10px;font-size:12px;color:#9aa6cc;margin:0 5px 6px 0;cursor:pointer}
+input,select{padding:12px;border-radius:10px;border:1px solid #33407a;background:#0d1430;color:#eef1ff;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1;min-width:200px}</style></head>
+<body><div class="wrap"><p><a href="index.html">← DotShip</a> · <a href="devices.html">Devices</a> · <a href="automations.html">Automations</a></p>
+<h1>Explore builder names</h1>
+<p class="mut">One free name = human page + agent card + MCP endpoint + device registry. Rivals charge $9–10/yr for identity only. Trust labels are honest: <strong>verified-owner</strong> vs <strong>self-reported</strong>, last-checked shown. No invented users or revenue.</p>
+<div class="row"><input id="q" placeholder="Search name or capability… (game, mcp, flipping)">
+<select id="f"><option value="">All trust levels</option><option>verified-owner</option><option>self-reported</option></select>
+<select id="s"><option value="">All statuses</option><option>founder</option><option>registered</option><option>seed</option></select></div>
+<div id="caps" style="margin-top:14px"></div><div class="grid" id="grid"></div></div>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let C=[];
+function render(){const q=document.getElementById("q").value.toLowerCase(),f=document.getElementById("f").value,s=document.getElementById("s").value;
+ document.getElementById("grid").innerHTML=C.filter(c=>(!f||c.trust===f)&&(!s||c.status===s)&&(c.name+" "+(c.capabilities||[]).join(" ")+" "+(c.desc||"")).toLowerCase().includes(q))
+ .map(c=>`<div class="tile"><b><a href="tenant.html?name=${esc(c.name)}">@${esc(c.name)}</a></b>
+ <p>${esc(c.desc||c.template+" template")}</p><p>${(c.capabilities||[]).map(x=>`<span class="pill">${esc(x)}</span>`).join("")}</p>
+ <p>${c.trust==="verified-owner"?"✓ verified-owner":"self-reported"} · ${esc(c.status)} · checked ${esc(c.last_checked||"—")}</p></div>`).join("")||'<p class="mut">No matches.</p>';}
+fetch("registry.json").then(r=>r.json()).then(reg=>{C=reg.claims;
+ const caps=[...new Set(C.flatMap(c=>c.capabilities||[]))].sort();
+ document.getElementById("caps").innerHTML=caps.map(x=>`<span class="pill" data-cap="${esc(x)}">${esc(x)}</span>`).join("");
+ document.querySelectorAll("[data-cap]").forEach(el=>el.onclick=()=>{document.getElementById("q").value=el.dataset.cap;render();});
+ render();});
+["q","f","s"].forEach(id=>document.getElementById(id).addEventListener("input",render));
+</script></body></html>

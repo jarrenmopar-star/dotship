@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DotShip tenant profile</title><meta name="description" content="A claimed DotShip builder name: template, owner, status.">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#070b18;color:#eef1ff;line-height:1.6}.wrap{max-width:760px;margin:0 auto;padding:40px 18px}
+.card{background:#111936;border:1px solid #26305a;border-radius:16px;padding:26px}a{color:#5eead4}.mut{color:#9aa6cc}code{background:#0d1430;padding:2px 7px;border-radius:8px}</style></head>
+<body><div class="wrap"><p><a href="index.html">← DotShip</a> · <a href="index.html#registry">Registry</a></p><div class="card" id="card">Loading…</div></div>
+<script>
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const name=(new URLSearchParams(location.search).get("name")||"").toLowerCase();
+fetch("registry.json").then(r=>r.json()).then(reg=>{
+ const c=reg.claims.find(x=>x.name===name);const el=document.getElementById("card");
+ if(!c){el.innerHTML=`<h1>@${esc(name)}</h1><p class="mut">Not claimed yet.</p><p><a href="index.html#claim">Claim this name free →</a></p>`;return;}
+ document.title="@"+c.name+" — DotShip";
+ el.innerHTML=`<h1>@${esc(c.name)}</h1><p>${esc(c.desc||"A DotShip builder name.")}</p>
+ <p class="mut">Template: <code>${esc(c.template)}</code> · Status: <code>${esc(c.status)}</code> · Owner: ${esc(c.owner)}</p>
+ <p>${(c.capabilities||[]).map(x=>`<code>${esc(x)}</code>`).join(" ")}</p>
+ <p class="mut">Trust: ${c.trust==="verified-owner"?"✓ verified-owner":"self-reported"} · Last checked: ${esc(c.last_checked||"—")} · Project: ${esc(c.project_status||c.status)}</p>
+ <p><img src="badge.svg" alt="DotShip verified badge"></p>
+ ${c.url?`<p><a href="${esc(c.url)}">Visit →</a></p>`:""}
+ <h3>Four layers, one name</h3>
+ <p class="mut">Human page ✓ · Agent card ✓ (agent.json + agent-card.json) · MCP ✓ (16 tools) · Devices: <a href="devices.html">device registry</a></p>
+ <h3>Connect an agent</h3><pre style="background:#0d1430;padding:14px;border-radius:10px;overflow:auto">Claude Code:  claude mcp add --transport http dotship &lt;ENDPOINT&gt;
+Cursor:       Settings → MCP → Add server → dotship
+VS Code:      .vscode/mcp.json → servers.dotship
+Then ask:     resolve_name("${esc(c.name)}")</pre>
+ <p class="mut">Agents: this handle resolves in <a href="registry.json">registry.json</a>; claim your own at <a href="index.html#claim">DotShip</a>.</p>`;});
+</script></body></html>

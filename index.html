@@ -1,74 +1,129 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DotShip — claim your builder name. Ship your site + agent layer.</title>
-<meta name="description" content="DotShip is a free builder namespace: claim a name, pick a template, get a site and an MCP layer other AI agents can connect to.">
+<title>DotShip — claim your builder name. Free namespace, site + MCP connectors.</title>
+<meta name="description" content="DotShip is a free builder namespace: claim a name, pick from 12 templates, get a generated site plus MCP connector configs for 26 clients, builders and automations.">
+<meta name="google-site-verification" content="Djps1clTwzGFazxpGHSU6R3fSPEw89eMPrCXzMFsyQs"><meta property="og:title" content="DotShip — claim your builder name"><meta property="og:description" content="Free builder namespace. Claim a name, ship a site + agent layer."><meta property="og:type" content="website">
 <style>
-:root{--bg:#0b1020;--card:#141b33;--ink:#eef1ff;--mut:#9aa6cc;--acc:#5eead4;--acc2:#fbbf24;--bad:#f87171;--ok:#34d399}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
-.wrap{max-width:960px;margin:0 auto;padding:28px 18px 64px}header{display:flex;justify-content:space-between;align-items:center}
-.logo{font-weight:800;font-size:22px}.logo span{color:var(--acc)}nav a{color:var(--mut);margin-left:16px;text-decoration:none;font-size:14px}
-h1{font-size:clamp(30px,6vw,52px);line-height:1.1;margin:44px 0 12px}h1 em{color:var(--acc);font-style:normal}
-.sub{color:var(--mut);font-size:18px;max-width:640px}
-.card{background:var(--card);border:1px solid #26305a;border-radius:16px;padding:22px;margin:26px 0}
+:root{--bg:#070b18;--card:#111936;--ink:#eef1ff;--mut:#9aa6cc;--acc:#5eead4;--acc2:#fbbf24;--bad:#f87171;--ok:#34d399;--line:#26305a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 80% -10%,#14324a,transparent),var(--bg);color:var(--ink);line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:26px 18px 70px}header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.logo{font-weight:900;font-size:24px}.logo span{color:var(--acc)}nav a{color:var(--mut);margin-left:15px;text-decoration:none;font-size:14px}
+h1{font-size:clamp(32px,6vw,58px);line-height:1.05;margin:46px 0 12px}h1 em{color:var(--acc);font-style:normal}h2{margin-top:44px}
+.sub{color:var(--mut);font-size:18px;max-width:680px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:24px 0}
 label{font-size:13px;color:var(--mut);display:block;margin:14px 0 6px}
-input,select{width:100%;padding:13px;border-radius:10px;border:1px solid #33407a;background:#0d1430;color:var(--ink);font-size:17px}
-.row{display:flex;gap:10px}.row input{flex:1}
-button{background:var(--acc);color:#06231d;border:0;border-radius:10px;padding:13px 20px;font-weight:700;font-size:16px;cursor:pointer}
+input,select,textarea{width:100%;padding:13px;border-radius:10px;border:1px solid #33407a;background:#0d1430;color:var(--ink);font-size:16px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row input{flex:1;min-width:180px}
+button{background:var(--acc);color:#06231d;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer}
 button.alt{background:#26305a;color:var(--ink)}button:disabled{opacity:.45;cursor:not-allowed}
 #verdict{margin-top:14px;font-weight:700;min-height:24px}.ok{color:var(--ok)}.bad{color:var(--bad)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
-.tpl{background:var(--card);border:1px solid #26305a;border-radius:14px;padding:18px}.tpl b{display:block;margin-bottom:6px}.tpl p{color:var(--mut);margin:0;font-size:14px}
-code,pre{background:#0d1430;border:1px solid #26305a;border-radius:10px}code{padding:2px 7px}pre{padding:16px;overflow:auto;font-size:13px}
-.mut{color:var(--mut)}footer{color:var(--mut);font-size:13px;margin-top:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:17px}.tile b{display:block;margin-bottom:5px}.tile p{color:var(--mut);margin:0;font-size:14px}
+.tile .tag{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc2)}
+code,pre{background:#0d1430;border:1px solid var(--line);border-radius:10px}code{padding:2px 7px}pre{padding:15px;overflow:auto;font-size:13px;white-space:pre-wrap}
+.mut{color:var(--mut)}footer{color:var(--mut);font-size:13px;margin-top:46px}
 .pill{display:inline-block;border:1px solid #33407a;border-radius:999px;padding:3px 11px;font-size:13px;color:var(--mut);margin:0 6px 8px 0}
+.stats{display:flex;gap:26px;flex-wrap:wrap;margin:22px 0}.stats div b{font-size:28px;display:block;color:var(--acc)}.stats div span{color:var(--mut);font-size:13px}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}summary{cursor:pointer;font-weight:700}
+a{color:var(--acc)}
 </style></head><body><div class="wrap">
-<header><div class="logo">dot<span>ship</span></div><nav><a href="#claim">Claim</a><a href="#templates">Templates</a><a href="#agents">For agents</a><a href="#registry">Registry</a></nav></header>
+<header><div class="logo">dot<span>ship</span></div><nav><a href="#claim">Claim</a><a href="#templates">Templates</a><a href="#connectors">Connectors</a><a href="#tools">Tools</a><a href="#registry">Registry</a><a href="explore.html">Explore</a><a href="devices.html">Devices</a><a href="compare.html">Compare</a><a href="vs.html">vs Linktree</a><a href="#faq">FAQ</a></nav></header>
 
-<h1>Claim your name.<br><em>Ship your site + agent layer.</em></h1>
-<p class="sub">DotShip is a free builder namespace. Claim a name, pick a template, and get a site other people — and other AI agents — can find and connect to. No card. No catch. Paid upgrades open later; claiming is free today.</p>
-<div><span class="pill">Free claim</span><span class="pill">Site generated for you</span><span class="pill">MCP-ready</span><span class="pill">Agent-readable</span></div>
+<h1>One name for you,<br><em>your agent, and your house.</em></h1>
+<p class="sub">Free human page + agent card + MCP endpoint + device registry in ONE claimed name. Rivals charge $9–10/yr for identity only. Pool #2 beside <a href="https://wantprompt.com">WantPrompt</a>. Claim a handle, pick a template, download a generated site, and plug it into 27 MCP clients, builders and automations. No card. Human-reviewed claims. Nothing charged on this page.</p>
+<div class="stats" id="stats"></div>
+<div><span class="pill">Free claim</span><span class="pill">12 templates</span><span class="pill">27 connectors</span><span class="pill">16 MCP tools</span><span class="pill">Agent-readable</span></div>
 
+<div class="grid" style="margin-top:8px">
+<div class="tile"><span class="tag">layer 1 · human</span><b>Your page</b><p>12 templates, generated site you own and can export anytime.</p></div>
+<div class="tile"><span class="tag">layer 2 · agent</span><b>Agent card</b><p>agent.json + agent-card.json + llms.txt so agents can read you.</p></div>
+<div class="tile"><span class="tag">layer 3 · mcp</span><b>MCP endpoint</b><p>16 tools, 27 connector configs — Claude to Home Assistant.</p></div>
+<div class="tile"><span class="tag">layer 4 · house</span><b>Device registry</b><p>Name your devices; public name, private door.</p></div></div>
+<p class="mut" style="font-size:14px">One claim gets all four layers. Free, human-reviewed, nothing charged on this page.</p>
 <section class="card" id="claim"><h2 style="margin-top:0">Check your name</h2>
-<div class="row"><input id="name" placeholder="yourname" autocomplete="off" maxlength="30" aria-label="Name to claim"><button id="check">Check</button></div>
-<div id="verdict" role="status"></div>
-<label for="template">Template</label>
-<select id="template"><option value="agent">Agent site — a home page your AI agent can read and connect to</option><option value="tool">Tool / calculator — one useful tool, agent-callable</option><option value="directory">Directory — a searchable list people and agents can query</option><option value="storefront">Storefront — offer page with clear pricing</option></select>
+<div class="row"><input id="name" placeholder="yourname" autocomplete="off" maxlength="30" aria-label="Name to claim"><button id="check">Check</button><button id="suggest" class="alt">Suggest names</button></div>
+<div id="verdict" role="status"></div><div id="suggestions"></div>
+<label for="template">Template</label><select id="template"></select>
 <label for="owner">Your name or project (goes in the claim file)</label>
 <input id="owner" placeholder="e.g. Jane's Bakery" maxlength="80">
-<p class="mut" style="font-size:14px">Claiming works like is-a.dev: you submit one small claim file, we review it, your name is registered. Download both files below — your generated site, and your claim file to submit.</p>
-<div class="row" style="flex-wrap:wrap"><button id="dlSite" disabled>Download my site</button><button id="dlClaim" class="alt" disabled>Download claim file</button></div>
+<p class="mut" style="font-size:14px">Claiming works like is-a.dev: submit one small claim file as a pull request, we review it, your name is registered. Download your generated site + claim file below.</p>
+<p class="mut" style="font-size:14px"><strong>Claim in 3 steps:</strong> 1) Check the name — instant verdict. 2) Download claim file + site. 3) Open a pull request adding the claim file to the <a href="https://github.com/jarrenmopar-star/dotship">registry repo</a> — human review, then your name is yours. No GitHub? The claim file is all we need; any route that gets it to us works.</p><div class="row"><button id="dlSite" disabled>Download my site</button><button id="dlClaim" class="alt" disabled>Download claim file</button><button id="dlAgent" class="alt" disabled>Download agent.json</button><button id="dlLlms" class="alt" disabled>Download llms.txt</button></div>
 </section>
 
-<section id="templates"><h2>Templates</h2><div class="grid" id="tplGrid"></div></section>
+<section id="templates"><h2>Templates — pick your starting shape</h2>
+<input id="tplSearch" placeholder="Search templates…" aria-label="Search templates"><div class="grid" id="tplGrid" style="margin-top:14px"></div></section>
 
-<section class="card" id="agents"><h2 style="margin-top:0">For AI agents</h2>
-<p class="mut">DotShip speaks MCP. Connect any MCP client to the DotShip server and call <code>check_name</code>, <code>list_templates</code>, <code>list_registry</code> and <code>preview_claim</code> — an agent can find a free name and prepare a claim for its human in one pass.</p>
-<pre id="mcpConfig"></pre>
-<button class="alt" id="copyCfg">Copy MCP config</button>
-<p class="mut" style="font-size:14px">Machine-readable: <a href="llms.txt" style="color:var(--acc)">llms.txt</a> · <a href=".well-known/agent.json" style="color:var(--acc)">agent.json</a> · <a href="registry.json" style="color:var(--acc)">registry.json</a></p></section>
+<section id="connectors"><h2>Connectors — plug DotShip into your stack</h2>
+<p class="mut">Config templates for every major MCP client, builder and automation. The hosted MCP endpoint goes live with hosting; until then run the server locally (<code>node mcp/server.mjs</code>) and paste your endpoint where shown. Click any connector to copy its config.</p>
+<input id="connSearch" placeholder="Search connectors… (claude, cursor, zapier, n8n…)" aria-label="Search connectors">
+<div class="grid" id="connGrid" style="margin-top:14px"></div>
+<pre id="connOut">Pick a connector above — its config lands here, ready to copy.</pre></section>
 
-<section id="registry"><h2>Registry</h2><p class="mut">Reserved and claimed names so far. Yours could be next.</p><div id="regList"></div></section>
+<section id="tools"><h2>Free in-browser tools</h2><div class="grid">
+<div class="tile"><b>Name scorer</b><p>Score any handle 0–100.</p><input id="scoreIn" placeholder="handle" style="margin-top:10px"><p id="scoreOut" style="margin-top:8px"></p></div>
+<div class="tile"><b>Slug maker</b><p>Turn any title into a claim-safe slug.</p><input id="slugIn" placeholder="Jane's Bakery &amp; Co!" style="margin-top:10px"><p id="slugOut" style="margin-top:8px"></p></div>
+<div class="tile"><b>Claim validator</b><p>Paste a claim JSON, check it before you PR.</p><textarea id="valIn" rows="3" placeholder='{"name":"janes-bakery","template":"storefront","owner":"Jane"}' style="margin-top:10px"></textarea><p id="valOut" style="margin-top:8px"></p></div>
+<div class="tile"><b>Meta tag generator</b><p>Title + description tags for your site.</p><input id="metaIn" placeholder="Site title" style="margin-top:10px"><pre id="metaOut" style="margin-top:8px"></pre></div>
+</div></section>
 
-<footer>DotShip — pool #2 beside <a href="https://wantprompt.com" style="color:var(--acc)">WantPrompt</a>. Free claims reviewed by a human; names that impersonate brands or people get rejected. Nothing is charged on this page.</footer>
+<section class="card" id="agents"><h2 style="margin-top:0">For AI agents — 16 MCP tools</h2>
+<p class="mut"><code>check_name</code> · <code>suggest_names</code> · <code>score_name</code> · <code>list_templates</code> · <code>get_template</code> · <code>list_registry</code> · <code>preview_claim</code> · <code>validate_claim</code> · <code>list_connectors</code> · <code>connector_config</code> · <code>list_devices</code> · <code>device_status</code> · <code>device_action</code> (approval-gated) — an agent can find a free name, score it, pick a template and prepare a claim for its human in one pass. Claims are never auto-registered.</p>
+<pre id="mcpConfig"></pre><button class="alt" id="copyCfg">Copy MCP config</button>
+<p class="mut" style="font-size:14px">Machine-readable: <a href="llms.txt">llms.txt</a> · <a href=".well-known/agent.json">agent.json</a> · <a href="registry.json">registry.json</a> · <a href="sitemap.xml">sitemap.xml</a></p></section>
+
+<section id="registry"><h2>Registry</h2><p class="mut">Reserved, seed and claimed names. Yours could be next.</p>
+<input id="regSearch" placeholder="Search the registry…" aria-label="Search registry"><div id="regList" style="margin-top:12px"></div></section>
+
+<section id="faq"><h2>FAQ</h2>
+<details><summary>Is DotShip free?</summary><p class="mut">Claiming is free. Paid upgrades (done-for-you site, distribution, featured) open later — only after fulfillment is verified. Nothing is charged on this page.</p></details>
+<details><summary>What do I actually get?</summary><p class="mut">A registered handle in the DotShip namespace, a generated site file you can host anywhere, an agent.json + llms.txt so AI agents can read you, and connector configs for 26 clients/builders/automations.</p></details>
+<details><summary>How is this different from WantPrompt?</summary><p class="mut">WantPrompt is proof and tools: 120 prompts + 53 MCP tools. DotShip is the pool you build on: your name, your site, your connectors. Same crew, different job.</p></details>
+<details><summary>Can an AI agent claim for me?</summary><p class="mut">An agent can check, suggest, score and preview a claim via MCP — a human still submits and reviews. That keeps impersonation out.</p></details>
+<details><summary>What names get rejected?</summary><p class="mut">Reserved names, taken names, and anything impersonating a brand or person. Names are 3–30 chars, lowercase, single hyphens.</p></details>
+</section>
+
+<footer>DotShip — claim your builder name. Pool #2 beside <a href="https://wantprompt.com">WantPrompt</a> · Registry on <a href="https://github.com/jarrenmopar-star/dotship">GitHub</a> · Free claims reviewed by a human · Nothing is charged on this page.</footer>
 </div>
 <script>
-const FALLBACK={reserved:["dotship","wantprompt","francobase","admin","api","mcp","www","mail","support","registry","claim","templates","agent","agents","ship","pool","official","staff","root","system","billing","login","signup"],claims:[{name:"dotship",template:"agent",owner:"DotShip",status:"reserved"},{name:"wantprompt",template:"tool",owner:"WantPrompt",status:"reserved"},{name:"francobase",template:"tool",owner:"FrancoBase",status:"reserved"}],templates:[{id:"agent",label:"Agent site",desc:"A home page your AI agent can read, cite and connect to."},{id:"tool",label:"Tool / calculator",desc:"One useful tool with an agent-callable description."},{id:"directory",label:"Directory",desc:"A searchable list people and agents can query."},{id:"storefront",label:"Storefront",desc:"Offer page with clear pricing and a contact path."}]};
-let REG=FALLBACK,current=null;const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let REG={reserved:[],claims:[],templates:[],connectors:[]},current=null;
 const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function checkName(raw){const name=String(raw||"").trim().toLowerCase();
  if(!/^[a-z][a-z0-9-]{2,29}$/.test(name)||name.includes("--")||name.endsWith("-"))return{name,available:false,reason:"Use 3–30 characters: lowercase letters, numbers, single hyphens; start with a letter."};
  if(REG.reserved.includes(name))return{name,available:false,reason:"@"+name+" is reserved by DotShip."};
  if(REG.claims.some(c=>c.name===name))return{name,available:false,reason:"@"+name+" is already claimed."};
  return{name,available:true,reason:"@"+name+" is available — claim it below before someone else does."};}
-function render(){ $("tplGrid").innerHTML=REG.templates.map(t=>`<div class="tpl"><b>${esc(t.label)}</b><p>${esc(t.desc)}</p></div>`).join("");
- $("regList").innerHTML=REG.claims.map(c=>`<span class="pill">@${esc(c.name)} · ${esc(c.template)} · ${esc(c.status)}</span>`).join("");
+function scoreName(n){const c=checkName(n);let s=c.available?70:20;if(c.name.length>=4&&c.name.length<=12)s+=20;if(!c.name.includes("-"))s+=10;return Math.min(100,s);}
+function render(){
+ $("stats").innerHTML=[[REG.templates.length,"templates"],[REG.connectors.length,"connectors"],[REG.claims.length,"names in registry"],[16,"MCP tools"]].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
+ $("template").innerHTML=REG.templates.map(t=>`<option value="${esc(t.id)}">${esc(t.label)} — ${esc(t.desc)}</option>`).join("");
+ renderTpl("");renderConn("");renderReg("");
  $("mcpConfig").textContent=JSON.stringify({mcpServers:{dotship:{url:location.origin+location.pathname.replace(/[^/]*$/,"")+"mcp"}}},null,2);}
-function runCheck(){current=checkName($("name").value);const v=$("verdict");v.textContent=current.reason;v.className=current.available?"ok":"bad";
- $("dlSite").disabled=!current.available;$("dlClaim").disabled=!current.available;}
+function renderTpl(q){$("tplGrid").innerHTML=REG.templates.filter(t=>(t.label+t.desc).toLowerCase().includes(q)).map(t=>`<div class="tile"><span class="tag">template</span><b>${esc(t.label)}</b><p>${esc(t.desc)}</p></div>`).join("")||'<p class="mut">No templates match.</p>';}
+function renderConn(q){$("connGrid").innerHTML=REG.connectors.filter(c=>(c.name+c.type).toLowerCase().includes(q)).map(c=>`<div class="tile" data-conn="${esc(c.name)}" style="cursor:pointer"><span class="tag">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.how)}</p></div>`).join("")||'<p class="mut">No connectors match.</p>';
+ document.querySelectorAll("[data-conn]").forEach(el=>el.onclick=()=>{const c=REG.connectors.find(x=>x.name===el.dataset.conn);
+  $("connOut").textContent=c.name+" ("+c.type+")\n"+c.how+"\n\n"+JSON.stringify({mcpServers:{dotship:{url:"<ENDPOINT>"}}},null,2);
+  navigator.clipboard?.writeText($("connOut").textContent);});}
+function renderReg(q){$("regList").innerHTML=REG.claims.filter(c=>c.name.includes(q)).map(c=>`<a class="pill" href="tenant.html?name=${esc(c.name)}" style="text-decoration:none">@${esc(c.name)} · ${esc(c.template)} · ${esc(c.status)}</a>`).join("")||'<p class="mut">No names match.</p>';}
+function runCheck(){current=checkName($("name").value);const v=$("verdict");v.textContent=current.available?current.reason+" Score: "+scoreName(current.name)+"/100":current.reason;v.className=current.available?"ok":"bad";
+ ["dlSite","dlClaim","dlAgent","dlLlms"].forEach(id=>$(id).disabled=!current.available);}
 $("check").onclick=runCheck;$("name").addEventListener("input",()=>{if($("name").value.length>=3)runCheck();});
+$("suggest").onclick=()=>{const k=$("name").value.toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,16)||"ship";
+ const cands=[...new Set([k,k+"ship",k+"pool","get"+k,k+"hq",k+"io","try"+k,k+"yard"])].map(checkName);
+ $("suggestions").innerHTML=cands.map(c=>`<span class="pill" data-sug="${esc(c.name)}" style="cursor:pointer;${c.available?"color:var(--ok)":"color:var(--bad)"}">@${esc(c.name)} ${c.available?"✓ "+scoreName(c.name):"✗"}</span>`).join("");
+ document.querySelectorAll("[data-sug]").forEach(el=>el.onclick=()=>{$("name").value=el.dataset.sug;runCheck();});};
+$("tplSearch").oninput=e=>renderTpl(e.target.value.toLowerCase());
+$("connSearch").oninput=e=>renderConn(e.target.value.toLowerCase());
+$("regSearch").oninput=e=>renderReg(e.target.value.toLowerCase());
+$("scoreIn").oninput=e=>{$("scoreOut").textContent=e.target.value?scoreName(e.target.value)+"/100 — "+checkName(e.target.value).reason:"";};
+$("slugIn").oninput=e=>{$("slugOut").textContent=e.target.value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30);};
+$("valIn").oninput=e=>{try{const j=JSON.parse(e.target.value);const c=checkName(j.name);const t=REG.templates.some(x=>x.id===j.template);
+ $("valOut").textContent=(c.available&&t)?"✓ Valid claim — ready to PR.":"✗ "+(!c.available?c.reason:"Unknown template.");}catch{$("valOut").textContent=e.target.value?"✗ Not valid JSON.":"";}};
+$("metaIn").oninput=e=>{const t=esc(e.target.value);$("metaOut").textContent=`<title>${t}</title>\n<meta name="description" content="${t} on DotShip.">\n<meta property="og:title" content="${t}">`;};
 function download(file,text,type="text/html"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=file;a.click();URL.revokeObjectURL(a.href);}
 $("dlClaim").onclick=()=>{if(!current?.available)return;download(current.name+".json",JSON.stringify({name:current.name,template:$("template").value,owner:$("owner").value.trim(),status:"pending-review"},null,2),"application/json");};
+$("dlAgent").onclick=()=>{if(!current?.available)return;download("agent.json",JSON.stringify({name:current.name,namespace:"dotship",handle:"@"+current.name,template:$("template").value,owner:$("owner").value.trim()},null,2),"application/json");};
+$("dlLlms").onclick=()=>{if(!current?.available)return;download("llms.txt",`# @${current.name}\n> ${$("owner").value.trim()||current.name} on DotShip (${$("template").value} template).\nNamespace: dotship · Handle: @${current.name}\n`,"text/plain");};
 $("dlSite").onclick=()=>{if(!current?.available)return;const t=$("template").value,o=esc($("owner").value.trim()||current.name);
  download(current.name+"-site.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@${current.name} — ${o}</title><meta name="description" content="${o} on DotShip (${t} template). Agent-readable home page."></head><body style="font-family:system-ui;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.6"><h1>@${current.name}</h1><p><strong>${o}</strong></p><p>This is my DotShip ${t} site. Edit this file, put it anywhere on the web, and agents can read it.</p><h2>For AI agents</h2><p>Namespace: dotship · Handle: @${current.name} · Template: ${t}</p><footer><small>Built on DotShip — claim your own name free.</small></footer></body></html>`);};
 $("copyCfg").onclick=async()=>{await navigator.clipboard.writeText($("mcpConfig").textContent);$("copyCfg").textContent="Copied";setTimeout(()=>$("copyCfg").textContent="Copy MCP config",1500);};
-fetch("registry.json").then(r=>r.ok?r.json():Promise.reject()).then(j=>{REG=j;render();}).catch(render);
+fetch("registry.json").then(r=>r.json()).then(j=>{REG=j;render();}).catch(()=>{$("verdict").textContent="Registry failed to load — refresh.";$("verdict").className="bad";});
 </script></body></html>

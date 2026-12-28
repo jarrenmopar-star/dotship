@@ -1,10 +1,12 @@
-# DotShip
-> Free builder namespace. Claim a name, pick a template (agent, tool, directory, storefront), get a generated site plus an MCP layer other AI agents can connect to.
-## For agents
-- MCP tools: check_name, list_templates, list_registry, preview_claim (POST /mcp, JSON-RPC)
-- Registry: /registry.json — reserved and claimed names
-- Agent card: /.well-known/agent.json
-- Claim flow: preview_claim returns the exact claim file; a human submits it for review. Names are never auto-registered and nothing is charged.
-## Rules
-- Names: 3-30 chars, lowercase letters/numbers/single hyphens, start with a letter.
-- Reserved and claimed names are unavailable. Impersonation claims are rejected.
+# DotShip — claim your builder name
+> Free builder namespace: claim a name, pick from 12 templates, download a generated site + agent.json, connect 27 MCP clients/builders/automations. Pool #2 beside WantPrompt (proof/tools) and FrancoBase (backend).
+- Claim: https://jarrenmopar-star.github.io/dotship/#claim
+- Templates: agent, tool, directory, storefront, portfolio, linkhub, docs, newsletter, community, api, game, local
+- Connectors: 26 (Claude Code/Desktop, Cursor, VS Code, Windsurf, Cline, Continue, Zed, ChatGPT, Gemini CLI, Codex, Copilot, JetBrains, Replit, Lovable, v0, Bolt, Zapier, Make, n8n, Pipedream, IFTTT, Slack, Discord, Telegram, GitHub)
+- MCP tools (13): check_name, suggest_names, score_name, list_templates, get_template, list_registry, preview_claim, validate_claim, list_connectors, connector_config, list_devices, device_status, device_action (approval-gated)
+- Devices: https://jarrenmopar-star.github.io/dotship/devices.html (public name, private door)
+- Automations: https://jarrenmopar-star.github.io/dotship/automations.html
+- Registry: https://jarrenmopar-star.github.io/dotship/registry.json
+- Claims are human-reviewed via pull request. Nothing is charged on the site.
+
+Positioning: one free name = human page + agent card + MCP endpoint + device registry. Rivals charge $9-10/yr for identity only.
