@@ -1,0 +1,40 @@
+{
+ "name": "DotShip",
+ "version": "2.0.0",
+ "description": "Free builder namespace: claim a name, ship a site + MCP layer.",
+ "url": "https://jarrenmopar-star.github.io/dotship/",
+ "mcp": {
+  "transport": "streamable-http",
+  "endpoint": "/mcp",
+  "tools": [
+   "check_name",
+   "suggest_names",
+   "score_name",
+   "list_templates",
+   "get_template",
+   "list_registry",
+   "preview_claim",
+   "validate_claim",
+   "list_connectors",
+   "connector_config",
+   "list_devices",
+   "device_status",
+   "device_action"
+  ]
+ },
+ "templates": [
+  "agent",
+  "tool",
+  "directory",
+  "storefront",
+  "portfolio",
+  "linkhub",
+  "docs",
+  "newsletter",
+  "community",
+  "api",
+  "game",
+  "local"
+ ],
+ "connectors": 26
+}
