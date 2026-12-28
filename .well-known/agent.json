@@ -1,1 +1,51 @@
-{"name":"DotShip","description":"Free builder namespace: claim a name, pick a template, get a site + MCP layer other AI agents can connect to.","version":"1.0.0","mcp":{"transport":"streamable-http","path":"/mcp","tools":["check_name","list_templates","list_registry","preview_claim"]},"templates":["agent","tool","directory","storefront"],"claim":"Submit registry/<name>.json as a pull request; human review registers the name. Free; nothing charged on the claim page."}
+{
+ "name": "DotShip",
+ "version": "2.0.0",
+ "description": "One name for you, your agent, and your house \u2014 free builder namespace.",
+ "url": "https://jarrenmopar-star.github.io/dotship/",
+ "agentCard": "https://jarrenmopar-star.github.io/dotship/.well-known/agent-card.json",
+ "registry": "https://jarrenmopar-star.github.io/dotship/registry.json",
+ "connectivity": "https://jarrenmopar-star.github.io/dotship/connectivity.html",
+ "mcp": {
+  "transport": "streamable-http",
+  "specVersions": [
+   "2026-07-28",
+   "2025-11-25"
+  ],
+  "tools": [
+   "check_name",
+   "suggest_names",
+   "score_name",
+   "list_templates",
+   "get_template",
+   "list_registry",
+   "preview_claim",
+   "validate_claim",
+   "list_connectors",
+   "connector_config",
+   "list_devices",
+   "device_status",
+   "device_action",
+   "resolve_name",
+   "verify_name",
+   "search_capability"
+  ],
+  "hostedEndpoint": "pending"
+ },
+ "templates": [
+  "agent",
+  "tool",
+  "directory",
+  "storefront",
+  "portfolio",
+  "linkhub",
+  "docs",
+  "newsletter",
+  "community",
+  "api",
+  "game",
+  "local"
+ ],
+ "connectors": 27,
+ "claims": 45
+}

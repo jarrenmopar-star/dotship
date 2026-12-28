@@ -1,40 +1,147 @@
 {
  "name": "DotShip",
- "version": "2.0.0",
- "description": "Free builder namespace: claim a name, ship a site + MCP layer.",
- "url": "https://jarrenmopar-star.github.io/dotship/",
- "mcp": {
-  "transport": "streamable-http",
-  "endpoint": "/mcp",
-  "tools": [
-   "check_name",
-   "suggest_names",
-   "score_name",
-   "list_templates",
-   "get_template",
-   "list_registry",
-   "preview_claim",
-   "validate_claim",
-   "list_connectors",
-   "connector_config",
-   "list_devices",
-   "device_status",
-   "device_action"
-  ]
- },
- "templates": [
-  "agent",
-  "tool",
-  "directory",
-  "storefront",
-  "portfolio",
-  "linkhub",
-  "docs",
-  "newsletter",
-  "community",
-  "api",
-  "game",
-  "local"
+ "description": "Free builder namespace registry: one name for you, your agent, and your house. Discovery card is A2A v1.0-shaped; the live callable layer today is the DotShip MCP server (16 tools) + registry.json. A hosted A2A endpoint is planned, not yet live \u2014 this card does not claim otherwise.",
+ "supportedInterfaces": [
+  {
+   "url": "https://jarrenmopar-star.github.io/dotship/",
+   "protocolBinding": "HTTP+JSON",
+   "protocolVersion": "1.0"
+  }
  ],
- "connectors": 26
+ "version": "2.0.0",
+ "capabilities": {
+  "streaming": false,
+  "pushNotifications": false,
+  "extendedAgentCard": false
+ },
+ "defaultInputModes": [
+  "text/plain",
+  "application/json"
+ ],
+ "defaultOutputModes": [
+  "text/plain",
+  "application/json"
+ ],
+ "skills": [
+  {
+   "id": "resolve-name",
+   "name": "Resolve a DotShip name",
+   "description": "Resolve @name to template, capabilities, trust label and URL via registry.json / MCP resolve_name.",
+   "tags": [
+    "registry",
+    "discovery",
+    "identity"
+   ],
+   "examples": [
+    "Resolve @wantprompt"
+   ]
+  },
+  {
+   "id": "verify-name",
+   "name": "Verify a DotShip name",
+   "description": "Check trust label (verified-owner/claimed/seed) and last-checked date via MCP verify_name.",
+   "tags": [
+    "trust",
+    "verification"
+   ],
+   "examples": [
+    "Is @francobase verified?"
+   ]
+  },
+  {
+   "id": "search-capability",
+   "name": "Search by capability",
+   "description": "Find tenants by capability tag via MCP search_capability or explore.html.",
+   "tags": [
+    "search",
+    "capabilities"
+   ],
+   "examples": [
+    "Who offers mcp-tools?"
+   ]
+  },
+  {
+   "id": "claim-name",
+   "name": "Claim a name",
+   "description": "Check availability, preview the claim file, submit via pull request for human review. No charge on site.",
+   "tags": [
+    "namespace",
+    "claim"
+   ],
+   "examples": [
+    "Is @myagent available?"
+   ]
+  },
+  {
+   "id": "device-registry",
+   "name": "House device registry",
+   "description": "List registered devices by public name; state-changing actions are approval-gated and never execute from the registry.",
+   "tags": [
+    "devices",
+    "home",
+    "approval-gated"
+   ],
+   "examples": [
+    "List devices in the founder house"
+   ]
+  }
+ ],
+ "x-dotship": {
+  "mcp": {
+   "transport": "streamable-http",
+   "specVersions": [
+    "2026-07-28",
+    "2025-11-25",
+    "2025-06-18",
+    "2025-03-26"
+   ],
+   "tools": [
+    "check_name",
+    "suggest_names",
+    "score_name",
+    "list_templates",
+    "get_template",
+    "list_registry",
+    "preview_claim",
+    "validate_claim",
+    "list_connectors",
+    "connector_config",
+    "list_devices",
+    "device_status",
+    "device_action",
+    "resolve_name",
+    "verify_name",
+    "search_capability"
+   ],
+   "hostedEndpoint": "pending \u2014 run mcp/server.mjs locally today"
+  },
+  "registry": "https://jarrenmopar-star.github.io/dotship/registry.json",
+  "connectivity": "https://jarrenmopar-star.github.io/dotship/connectivity.html",
+  "llms": "https://jarrenmopar-star.github.io/dotship/llms.txt",
+  "ans": {
+   "status": "aligned, not registered",
+   "nameFormat": "ans://v{version}.{name}.dotship (planned, needs own domain + RA registration per ANS v2 draft)",
+   "identity": "name + trust label + last_checked in registry.json today"
+  },
+  "auth": {
+   "readTools": "public, no auth",
+   "deviceAction": "approval-gated; hosted endpoint will use OAuth 2.1 resource-server model (RFC 9728 PRM, CIMD preferred over DCR)"
+  },
+  "templates": [
+   "agent",
+   "tool",
+   "directory",
+   "storefront",
+   "portfolio",
+   "linkhub",
+   "docs",
+   "newsletter",
+   "community",
+   "api",
+   "game",
+   "local"
+  ],
+  "connectors": 27,
+  "claims": 45
+ }
 }

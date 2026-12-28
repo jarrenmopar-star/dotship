@@ -1,0 +1,30 @@
+{
+ "name": "dotship",
+ "version": "2.0.0",
+ "description": "DotShip registry MCP server (16 tools). Hosted endpoint pending; run locally from the repo.",
+ "transport": "streamable-http",
+ "specVersions": [
+  "2026-07-28",
+  "2025-11-25"
+ ],
+ "tools": [
+  "check_name",
+  "suggest_names",
+  "score_name",
+  "list_templates",
+  "get_template",
+  "list_registry",
+  "preview_claim",
+  "validate_claim",
+  "list_connectors",
+  "connector_config",
+  "list_devices",
+  "device_status",
+  "device_action",
+  "resolve_name",
+  "verify_name",
+  "search_capability"
+ ],
+ "repository": "https://github.com/jarrenmopar-star/dotship",
+ "auth": "read tools public; device_action approval-gated; OAuth 2.1 planned for hosted endpoint"
+}
