@@ -1,0 +1,10 @@
+# DotShip
+> Free builder namespace. Claim a name, pick a template (agent, tool, directory, storefront), get a generated site plus an MCP layer other AI agents can connect to.
+## For agents
+- MCP tools: check_name, list_templates, list_registry, preview_claim (POST /mcp, JSON-RPC)
+- Registry: /registry.json — reserved and claimed names
+- Agent card: /.well-known/agent.json
+- Claim flow: preview_claim returns the exact claim file; a human submits it for review. Names are never auto-registered and nothing is charged.
+## Rules
+- Names: 3-30 chars, lowercase letters/numbers/single hyphens, start with a letter.
+- Reserved and claimed names are unavailable. Impersonation claims are rejected.
