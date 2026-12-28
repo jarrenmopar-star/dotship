@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DotShip connectivity — how agents discover, resolve, verify, connect, act</title>
+<meta name="description" content="DotShip agent connectivity: A2A v1.0 agent card, MCP 2026-07-28 stateless server (16 tools), llms.txt, ANS-aligned names, OAuth 2.1 plan, per-client configs for Claude, Cursor, VS Code, Windsurf, Cline, Codex, Gemini CLI.">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#070b18;color:#eef1ff;line-height:1.6}.wrap{max-width:960px;margin:0 auto;padding:40px 18px}
+.card{background:#111936;border:1px solid #26305a;border-radius:16px;padding:24px;margin:18px 0;overflow-x:auto}a{color:#5eead4}.mut{color:#9aa6cc}
+table{width:100%;border-collapse:collapse;min-width:640px}td,th{border-bottom:1px solid #26305a;padding:10px;text-align:left;vertical-align:top}
+code,pre{background:#0b1230;border-radius:8px}pre{padding:14px;overflow-x:auto}code{padding:2px 6px}</style></head>
+<body><div class="wrap"><p><a href="index.html">← DotShip</a> · <a href="explore.html">Explore</a> · <a href="compare.html">Compare</a></p>
+<h1>Agent connectivity &amp; workflows</h1>
+<p class="mut">How another agent finds a DotShip name, checks it, connects, and acts — with honest labels: <strong>aligned</strong> means we follow the published shape; <strong>certified/registered</strong> means a standards body or registry has accepted us. We claim only what's true. Audited Dec 28, 2026.</p>
+
+<div class="card"><h2>The workflow: discover → resolve → verify → connect → act</h2>
+<table>
+<tr><th>Step</th><th>How</th><th>Surface</th></tr>
+<tr><td><strong>1. Discover</strong></td><td>Fetch the agent card, llms.txt, or search capabilities</td><td><a href=".well-known/agent-card.json">/.well-known/agent-card.json</a> · <a href="llms.txt">llms.txt</a> · <a href="explore.html">explore</a></td></tr>
+<tr><td><strong>2. Resolve</strong></td><td>@name → template, capabilities, trust, URL</td><td><a href="registry.json">registry.json</a> · MCP <code>resolve_name</code></td></tr>
+<tr><td><strong>3. Verify</strong></td><td>Trust label (verified-owner / claimed / seed) + last-checked date; ANS-style name per claim</td><td>MCP <code>verify_name</code></td></tr>
+<tr><td><strong>4. Connect</strong></td><td>Copy a per-client MCP config (27 connectors)</td><td>MCP <code>connector_config</code> · configs below</td></tr>
+<tr><td><strong>5. Act</strong></td><td>Read tools run freely; state-changing device actions return <em>pending-approval</em> and never execute from the registry</td><td>MCP <code>device_action</code> (allowlist + human gate)</td></tr>
+</table></div>
+
+<div class="card"><h2>Standards audit (Dec 28, 2026)</h2>
+<table>
+<tr><th>Standard</th><th>Status</th><th>Detail</th></tr>
+<tr><td>MCP 2026-07-28 (stateless core)</td><td>Aligned</td><td>Server supports <code>server/discover</code>, no session required; <code>initialize</code> compat back to 2025-03-26. 16 tools with read-only annotations. Hosted endpoint pending — runs locally from the repo today.</td></tr>
+<tr><td>A2A v1.0 agent card</td><td>Aligned</td><td><code>/.well-known/agent-card.json</code> in v1.0 shape (supportedInterfaces, capabilities, skills). Hosted A2A endpoint planned, not live — the card says so.</td></tr>
+<tr><td>ANS v2 (Agent Name Service, IETF draft)</td><td>Aligned, not registered</td><td>Every claim carries <code>ans://v1.0.0.{name}.dotship</code>. Real ANS registration needs our own domain + RA/ACME verification + transparency log — planned after traction.</td></tr>
+<tr><td>llms.txt</td><td>Live</td><td><a href="llms.txt">llms.txt</a> with tools, connectors, auth story.</td></tr>
+<tr><td>agent.json / mcp.json</td><td>Live</td><td><a href=".well-known/agent.json">agent.json</a> · <a href=".well-known/mcp.json">mcp.json</a> discovery summaries.</td></tr>
+<tr><td>OAuth 2.1 (hosted MCP)</td><td>Planned</td><td>Read tools stay public. Hosted endpoint will be an OAuth 2.1 resource server: RFC 9728 protected-resource metadata, CIMD preferred over deprecated DCR, RFC 8707 resource indicators. Device actions stay human-approved regardless of token.</td></tr>
+</table></div>
+
+<div class="card"><h2>Connect your client</h2>
+<p class="mut">Replace <code>&lt;ENDPOINT&gt;</code> with the hosted MCP URL when it ships, or run <code>mcp/server.mjs</code> locally and use <code>http://localhost:8791/mcp</code>. All 27 connector configs: MCP <code>list_connectors</code> / <code>connector_config</code>.</p>
+<h3>Claude Code</h3><pre>claude mcp add --transport http dotship &lt;ENDPOINT&gt;</pre>
+<h3>Cursor (.cursor/mcp.json) · Windsurf · Cline · Claude Desktop</h3>
+<pre>{ "mcpServers": { "dotship": { "url": "&lt;ENDPOINT&gt;" } } }</pre>
+<h3>VS Code (.vscode/mcp.json)</h3>
+<pre>{ "servers": { "dotship": { "type": "http", "url": "&lt;ENDPOINT&gt;" } } }</pre>
+<h3>Codex (~/.codex/config.toml)</h3>
+<pre>[mcp_servers.dotship]
+url = "&lt;ENDPOINT&gt;"</pre>
+<h3>Gemini CLI (~/.gemini/settings.json)</h3>
+<pre>{ "mcpServers": { "dotship": { "httpUrl": "&lt;ENDPOINT&gt;" } } }</pre>
+</div>
+
+<div class="card"><h2>Approval gates (the safety story)</h2>
+<p>Public name, private door. The registry publishes names, capabilities and trust — never addresses, credentials, or live control. Read-only device actions (status, capabilities, queue-depth) answer from the registry. Anything state-changing (play, pause, eject, sync, restart, power) returns <code>pending-approval</code> for a human tap in the owner's own stack (FrancoBase/Home Assistant). No token, however valid, bypasses that gate.</p>
+<p><a href="index.html#claim">Claim your name →</a></p></div>
+</div></body></html>

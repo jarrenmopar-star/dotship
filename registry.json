@@ -15,7 +15,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.dotship.dotship"
   },
   {
    "claimed": "2026-12-28",
@@ -32,7 +33,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.wantprompt.dotship"
   },
   {
    "claimed": "2026-12-28",
@@ -49,7 +51,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.francobase.dotship"
   },
   {
    "name": "promptio",
@@ -62,7 +65,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.promptio.dotship"
   },
   {
    "name": "agentio",
@@ -75,7 +79,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.agentio.dotship"
   },
   {
    "name": "workflowio",
@@ -88,7 +93,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.workflowio.dotship"
   },
   {
    "name": "launchio",
@@ -101,7 +107,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.launchio.dotship"
   },
   {
    "name": "mcpio",
@@ -114,7 +121,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.mcpio.dotship"
   },
   {
    "name": "shipfast",
@@ -127,7 +135,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.shipfast.dotship"
   },
   {
    "name": "buildpool",
@@ -140,7 +149,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.buildpool.dotship"
   },
   {
    "name": "nameclaim",
@@ -153,7 +163,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.nameclaim.dotship"
   },
   {
    "name": "agentpool",
@@ -166,7 +177,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.agentpool.dotship"
   },
   {
    "name": "toolship",
@@ -179,7 +191,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.toolship.dotship"
   },
   {
    "name": "sitepool",
@@ -192,7 +205,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.sitepool.dotship"
   },
   {
    "name": "claimship",
@@ -205,7 +219,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.claimship.dotship"
   },
   {
    "name": "devpool",
@@ -218,7 +233,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.devpool.dotship"
   },
   {
    "name": "aiship",
@@ -231,7 +247,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.aiship.dotship"
   },
   {
    "name": "botpool",
@@ -244,7 +261,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.botpool.dotship"
   },
   {
    "name": "stackship",
@@ -257,7 +275,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.stackship.dotship"
   },
   {
    "name": "launchpool",
@@ -270,7 +289,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.launchpool.dotship"
   },
   {
    "name": "makerpool",
@@ -283,7 +303,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.makerpool.dotship"
   },
   {
    "name": "shipyard",
@@ -296,7 +317,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.shipyard.dotship"
   },
   {
    "name": "agentyard",
@@ -309,7 +331,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.agentyard.dotship"
   },
   {
    "name": "toolyard",
@@ -322,7 +345,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.toolyard.dotship"
   },
   {
    "name": "siteyard",
@@ -335,7 +359,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.siteyard.dotship"
   },
   {
    "name": "buildyard",
@@ -348,7 +373,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.buildyard.dotship"
   },
   {
    "name": "poolparty",
@@ -361,7 +387,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.poolparty.dotship"
   },
   {
    "name": "firstship",
@@ -374,7 +401,8 @@
    ],
    "trust": "self-reported",
    "last_checked": "2026-12-28",
-   "project_status": "seed"
+   "project_status": "seed",
+   "ans_name": "ans://v1.0.0.firstship.dotship"
   },
   {
    "name": "chromebook",
@@ -387,7 +415,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.chromebook.dotship"
   },
   {
    "name": "nexbox",
@@ -400,7 +429,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.nexbox.dotship"
   },
   {
    "name": "pixel",
@@ -413,7 +443,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.pixel.dotship"
   },
   {
    "name": "ea9500",
@@ -426,7 +457,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.ea9500.dotship"
   },
   {
    "name": "gs605",
@@ -439,7 +471,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.gs605.dotship"
   },
   {
    "name": "lg-bpm53",
@@ -452,7 +485,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.lg-bpm53.dotship"
   },
   {
    "name": "clickfree",
@@ -465,7 +499,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.clickfree.dotship"
   },
   {
    "name": "t-key",
@@ -478,7 +513,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "registered"
+   "project_status": "registered",
+   "ans_name": "ans://v1.0.0.t-key.dotship"
   },
   {
    "name": "resale-road",
@@ -494,7 +530,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.resale-road.dotship"
   },
   {
    "name": "mound-crown",
@@ -510,7 +547,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.mound-crown.dotship"
   },
   {
    "name": "dungeon-ledger",
@@ -526,7 +564,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.dungeon-ledger.dotship"
   },
   {
    "name": "starwagon",
@@ -542,7 +581,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.starwagon.dotship"
   },
   {
    "name": "meadow-pals",
@@ -558,7 +598,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.meadow-pals.dotship"
   },
   {
    "name": "pushthrough",
@@ -574,7 +615,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.pushthrough.dotship"
   },
   {
    "name": "flipcalc",
@@ -590,7 +632,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.flipcalc.dotship"
   },
   {
    "name": "homerelay",
@@ -606,7 +649,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.homerelay.dotship"
   },
   {
    "name": "vaultmarket",
@@ -622,7 +666,8 @@
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
-   "project_status": "active"
+   "project_status": "active",
+   "ans_name": "ans://v1.0.0.vaultmarket.dotship"
   }
  ],
  "namespace": "dotship",
