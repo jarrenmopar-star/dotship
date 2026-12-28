@@ -1,0 +1,58 @@
+{
+ "namespace": "dotship",
+ "store": "francobase",
+ "tables": {
+  "device_events": {
+   "fields": [
+    "id",
+    "device",
+    "event",
+    "at",
+    "detail"
+   ],
+   "events": [
+    "heartbeat",
+    "drop",
+    "recover",
+    "rip-finished",
+    "sync-done",
+    "action-requested",
+    "action-approved",
+    "action-done"
+   ]
+  },
+  "device_heartbeats": {
+   "fields": [
+    "device",
+    "last_seen_at",
+    "source"
+   ],
+   "note": "Stale listing is not proof; real-read checks only."
+  },
+  "device_queues": {
+   "fields": [
+    "device",
+    "queue",
+    "item",
+    "state"
+   ],
+   "states": [
+    "queued",
+    "running",
+    "done",
+    "failed"
+   ]
+  },
+  "device_actions": {
+   "fields": [
+    "id",
+    "device",
+    "action",
+    "requested_by",
+    "approved",
+    "state"
+   ],
+   "note": "State-changing actions require approval; read-only is default."
+  }
+ }
+}

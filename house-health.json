@@ -1,0 +1,9 @@
+{
+ "score": 100,
+ "basis": "registry completeness (capabilities+connector+state keys), NOT live uptime",
+ "devices": 8,
+ "complete": 8,
+ "live_uptime": "planned \u2014 heartbeats not yet reporting",
+ "storage": "planned",
+ "network": "planned"
+}
