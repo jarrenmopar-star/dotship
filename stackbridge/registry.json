@@ -89,7 +89,8 @@
     "codex-30min-build-rotation"
    ],
    "brief": "~/codex-briefs/homerelay.md",
-   "paid_facing": "held"
+   "paid_facing": "held",
+   "capability_status": "local-pattern-only"
   }
  ],
  "codex_rotation": {
@@ -103,6 +104,25 @@
    "francobase",
    "proofship",
    "homerelay"
+  ]
+ },
+ "scope": "Plain GitHub Pages page + static registry/contract files under DotShip \u2014 not a standalone hosted service, product, or API. No server, no accounts, no charges.",
+ "audit_health": {
+  "date": "2026-12-29",
+  "audit": [
+   "wantprompt: OK caps=5 auth=free tier; Pro keys (Locker in-memory, d jobs=codex-30min-build-rotation",
+   "dotship: OK caps=4 auth=claim form + human review; device_action jobs=codex-30min-build-rotation",
+   "francobase: OK caps=5 auth=self-host keys jobs=codex-30min-build-rotation,codex-weekly-update",
+   "proofship: OK caps=3 auth=BYOK, no account jobs=codex-30min-build-rotation",
+   "homerelay: OK caps=3 auth=approval-gated state changes; no public  jobs=codex-30min-build-rotation",
+   "systems=5 bad=0"
+  ],
+  "health": [
+   "wantprompt: HTTP 200",
+   "dotship: HTTP 200",
+   "francobase: HTTP 200",
+   "proofship: HTTP 200",
+   "homerelay: HTTP 200"
   ]
  }
 }

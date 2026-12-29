@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DotShip — claim your builder name. Free namespace, site + MCP connectors.</title>
-<meta name="description" content="DotShip is a free builder namespace: claim a name, pick from 12 templates, get a generated site plus MCP connector configs for 26 clients, builders and automations.">
+<meta name="description" content="DotShip is a free builder namespace: claim a name, pick from 12 templates, get a generated site plus MCP connector configs for 27 clients, builders and automations.">
 <meta name="google-site-verification" content="Djps1clTwzGFazxpGHSU6R3fSPEw89eMPrCXzMFsyQs"><meta property="og:title" content="DotShip — claim your builder name"><meta property="og:description" content="Free builder namespace. Claim a name, ship a site + agent layer."><meta property="og:type" content="website">
 <style>
 :root{--bg:#070b18;--card:#111936;--ink:#eef1ff;--mut:#9aa6cc;--acc:#5eead4;--acc2:#fbbf24;--bad:#f87171;--ok:#34d399;--line:#26305a}
@@ -53,6 +53,7 @@ a{color:var(--acc)}
 
 <section id="connectors"><h2>Connectors — plug DotShip into your stack</h2>
 <p class="mut">Config templates for every major MCP client, builder and automation. The hosted MCP endpoint goes live with hosting; until then run the server locally (<code>node mcp/server.mjs</code>) and paste your endpoint where shown. Click any connector to copy its config.</p>
+<p class="mut" id="connectorList">All 27 connectors: Claude Code · Claude Desktop · Cursor · VS Code · Windsurf · Cline · Continue · Zed · ChatGPT · Gemini CLI · Codex · GitHub Copilot · JetBrains AI · Replit · Lovable · v0 · Bolt · Zapier · Make · n8n · Pipedream · IFTTT · Slack · Discord · Telegram · GitHub · Home Assistant.</p>
 <input id="connSearch" placeholder="Search connectors… (claude, cursor, zapier, n8n…)" aria-label="Search connectors">
 <div class="grid" id="connGrid" style="margin-top:14px"></div>
 <pre id="connOut">Pick a connector above — its config lands here, ready to copy.</pre></section>
@@ -65,7 +66,7 @@ a{color:var(--acc)}
 </div></section>
 
 <section class="card" id="agents"><h2 style="margin-top:0">For AI agents — 16 MCP tools</h2>
-<p class="mut"><code>check_name</code> · <code>suggest_names</code> · <code>score_name</code> · <code>list_templates</code> · <code>get_template</code> · <code>list_registry</code> · <code>preview_claim</code> · <code>validate_claim</code> · <code>list_connectors</code> · <code>connector_config</code> · <code>list_devices</code> · <code>device_status</code> · <code>device_action</code> (approval-gated) — an agent can find a free name, score it, pick a template and prepare a claim for its human in one pass. Claims are never auto-registered.</p>
+<p class="mut"><code>check_name</code> · <code>suggest_names</code> · <code>score_name</code> · <code>list_templates</code> · <code>get_template</code> · <code>list_registry</code> · <code>preview_claim</code> · <code>validate_claim</code> · <code>list_connectors</code> · <code>connector_config</code> · <code>list_devices</code> · <code>device_status</code> · <code>device_action</code> (approval-gated) · <code>resolve_name</code> · <code>verify_name</code> · <code>search_capability</code> — all 16 MCP tools named above. an agent can find a free name, score it, pick a template and prepare a claim for its human in one pass. Claims are never auto-registered.</p>
 <pre id="mcpConfig"></pre><button class="alt" id="copyCfg">Copy MCP config</button>
 <p class="mut" style="font-size:14px">Machine-readable: <a href="llms.txt">llms.txt</a> · <a href=".well-known/agent.json">agent.json</a> · <a href="registry.json">registry.json</a> · <a href="sitemap.xml">sitemap.xml</a></p></section>
 
@@ -74,7 +75,7 @@ a{color:var(--acc)}
 
 <section id="faq"><h2>FAQ</h2>
 <details><summary>Is DotShip free?</summary><p class="mut">Claiming is free. Paid upgrades (done-for-you site, distribution, featured) open later — only after fulfillment is verified. Nothing is charged on this page.</p></details>
-<details><summary>What do I actually get?</summary><p class="mut">A registered handle in the DotShip namespace, a generated site file you can host anywhere, an agent.json + llms.txt so AI agents can read you, and connector configs for 26 clients/builders/automations.</p></details>
+<details><summary>What do I actually get?</summary><p class="mut">A registered handle in the DotShip namespace, a generated site file you can host anywhere, an agent.json + llms.txt so AI agents can read you, and connector configs for 27 clients/builders/automations.</p></details>
 <details><summary>How is this different from WantPrompt?</summary><p class="mut">WantPrompt is proof and tools: 120 prompts + 56 MCP tools (47 free). DotShip is the pool you build on: your name, your site, your connectors. Same crew, different job.</p></details>
 <details><summary>Can an AI agent claim for me?</summary><p class="mut">An agent can check, suggest, score and preview a claim via MCP — a human still submits and reviews. That keeps impersonation out.</p></details>
 <details><summary>What names get rejected?</summary><p class="mut">Reserved names, taken names, and anything impersonating a brand or person. Names are 3–30 chars, lowercase, single hyphens.</p></details>

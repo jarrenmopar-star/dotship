@@ -6,7 +6,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "template": "directory",
-   "desc": "DotShip — this namespace. Claim a builder name, ship a site + agent layer.",
+   "desc": "DotShip \u2014 this namespace. Claim a builder name, ship a site + agent layer.",
    "url": "https://jarrenmopar-star.github.io/dotship/",
    "capabilities": [
     "namespace",
@@ -24,7 +24,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "template": "tool",
-   "desc": "WantPrompt — proof/CI-gate + model-succession radar, 120 prompts, 56 MCP tools (47 free).",
+   "desc": "WantPrompt \u2014 proof/CI-gate + model-succession radar, 120 prompts, 56 MCP tools (47 free).",
    "url": "https://wantprompt.com",
    "capabilities": [
     "prompts",
@@ -42,7 +42,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "template": "api",
-   "desc": "FrancoBase — backend: database, auth, storage, realtime. MIT, Pro waitlist.",
+   "desc": "FrancoBase \u2014 backend: database, auth, storage, realtime. MIT, Pro waitlist.",
    "url": "https://wantprompt.com/francobase.html",
    "capabilities": [
     "database",
@@ -522,7 +522,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "Resale Road — flipping game, free demo + gated full version.",
+   "desc": "Resale Road \u2014 flipping game, free demo + gated full version.",
    "url": "",
    "capabilities": [
     "game",
@@ -539,7 +539,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "Mound & Crown — strategy game.",
+   "desc": "Mound & Crown \u2014 strategy game.",
    "url": "",
    "capabilities": [
     "game",
@@ -556,7 +556,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "Dungeon Ledger — item-shop management game.",
+   "desc": "Dungeon Ledger \u2014 item-shop management game.",
    "url": "",
    "capabilities": [
     "game",
@@ -573,7 +573,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "Starwagon — space-colony wagon survival game.",
+   "desc": "Starwagon \u2014 space-colony wagon survival game.",
    "url": "",
    "capabilities": [
     "game",
@@ -590,7 +590,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "Meadow Pals — cozy pet garden game.",
+   "desc": "Meadow Pals \u2014 cozy pet garden game.",
    "url": "",
    "capabilities": [
     "game",
@@ -607,7 +607,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "PushThrough — workaround engine: every blocker logged, cheapest route first.",
+   "desc": "PushThrough \u2014 workaround engine: every blocker logged, cheapest route first.",
    "url": "",
    "capabilities": [
     "automation",
@@ -624,7 +624,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "FlipCalc — flip math checker built by Codex, reviewed by Franco.",
+   "desc": "FlipCalc \u2014 flip math checker built by Codex, reviewed by Franco.",
    "url": "",
    "capabilities": [
     "flipping",
@@ -641,16 +641,18 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "HomeRelay — local pattern only (not hosted): home device relay pattern, runs on your own hub.",
+   "desc": "HomeRelay \u2014 local pattern only (not hosted): home device relay pattern, runs on your own hub.",
    "url": "",
    "capabilities": [
+    "local-pattern-only",
     "devices",
     "home"
    ],
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
    "project_status": "local-pattern-only",
-   "ans_name": "ans://v1.0.0.homerelay.dotship"
+   "ans_name": "ans://v1.0.0.homerelay.dotship",
+   "capability_status": "local-pattern-only"
   },
   {
    "name": "vaultmarket",
@@ -658,7 +660,7 @@
    "owner": "Dustin Boyd (founder pool)",
    "status": "founder",
    "claimed": "2026-12-28",
-   "desc": "VaultMarket — dataset marketplace prototype on FrancoBase.",
+   "desc": "VaultMarket \u2014 dataset marketplace prototype on FrancoBase.",
    "url": "",
    "capabilities": [
     "marketplace",
@@ -1052,7 +1054,7 @@
  "automations": [
   {
    "id": "rip-finished",
-   "name": "Rip finished → library → ping",
+   "name": "Rip finished \u2192 library \u2192 ping",
    "trigger": "Encode completes on chromebook.dotship",
    "steps": [
     "Verify complete file (real read)",
@@ -1101,7 +1103,7 @@
    "name": "Storage sync state",
    "trigger": "New library items",
    "steps": [
-    "Sync hub → clickfree.dotship",
+    "Sync hub \u2192 clickfree.dotship",
     "Mirror to t-key.dotship when attached",
     "Report free space honestly"
    ],

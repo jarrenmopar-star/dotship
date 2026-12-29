@@ -2,4 +2,19 @@
 <h1>StackBridge</h1><p>Shared contract + registry connecting WantPrompt (56 tools, 47 free), DotShip (16 tools, 27 connectors, 45 claims (12 founder / 25 seed / 8 device), 0 external — seed claims are not adoption), FrancoBase, ProofShip, and HomeRelay (local pattern only, not hosted).</p>
 <p>Machine-readable: <a href="registry.json">registry.json</a> · <a href="contract.schema.json">contract.schema.json</a></p>
 <p>Codex rotation job IDs are in registry.json (<code>codex-30min-build-rotation</code>, <code>codex-weekly-update</code>). Free core, paid Pro held.</p>
+<p><strong>Scope:</strong> Plain GitHub Pages page + static registry/contract files under DotShip — not a standalone hosted service, product, or API. No server, no accounts, no charges.</p>
+<h2>Audit / health (2026-12-29)</h2>
+<pre>stackbridge audit
+wantprompt: OK caps=5 auth=free tier; Pro keys (Locker in-memory, d jobs=codex-30min-build-rotation
+dotship: OK caps=4 auth=claim form + human review; device_action jobs=codex-30min-build-rotation
+francobase: OK caps=5 auth=self-host keys jobs=codex-30min-build-rotation,codex-weekly-update
+proofship: OK caps=3 auth=BYOK, no account jobs=codex-30min-build-rotation
+homerelay: OK caps=3 auth=approval-gated state changes; no public  jobs=codex-30min-build-rotation
+systems=5 bad=0
+stackbridge health
+wantprompt: HTTP 200
+dotship: HTTP 200
+francobase: HTTP 200
+proofship: HTTP 200
+homerelay: HTTP 200</pre>
 </body></html>
