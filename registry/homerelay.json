@@ -11,7 +11,8 @@
  "url": "",
  "last_checked": "2026-12-28",
  "ans_name": "ans://v1.0.0.homerelay.dotship",
- "project_status": "active",
+ "project_status": "local-pattern-only",
  "resolve_url": "https://jarrenmopar-star.github.io/dotship/registry/homerelay.json",
- "tenant_url": "https://jarrenmopar-star.github.io/dotship/tenant.html?name=homerelay"
+ "tenant_url": "https://jarrenmopar-star.github.io/dotship/tenant.html?name=homerelay",
+ "desc": "HomeRelay \u2014 local pattern only (not hosted)"
 }
