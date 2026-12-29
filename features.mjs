@@ -1,5 +1,10 @@
 export const MCP_ENDPOINT = "https://dotship-mcp.vercel.app/api/mcp";
 export const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+export function normalizeClaimName(raw) { return String(raw || "").trim().toLowerCase(); }
+export function validClaimNameSyntax(raw) {
+  const name = normalizeClaimName(raw);
+  return /^[a-z][a-z0-9-]{2,29}$/.test(name) && !name.includes("--") && !name.endsWith("-");
+}
 
 export function buildLiveStats(registry, toolNames, limit = 8) {
   if (!registry || !Array.isArray(registry.claims) || !Array.isArray(registry.devices) || !Array.isArray(registry.templates) || !Array.isArray(registry.connectors)) {
@@ -7,7 +12,7 @@ export function buildLiveStats(registry, toolNames, limit = 8) {
   }
   if (!Array.isArray(toolNames) || toolNames.some(name => typeof name !== "string" || !name)) throw new TypeError("Tool names must be non-empty strings.");
   if (!Number.isInteger(limit) || limit < 0 || limit > 100) throw new RangeError("Recent claim limit must be an integer from 0 to 100.");
-  const countBy = key => Object.fromEntries([...new Set(registry.claims.map(x => String(x[key] || "unknown")))].sort().map(value => [value, registry.claims.filter(x => String(x[key] || "unknown") === value).length]));
+  const countBy = key => Object.fromEntries([...new Set(registry.claims.map(x => String(x?.[key] || "unknown")))].sort().map(value => [value, registry.claims.filter(x => String(x?.[key] || "unknown") === value).length]));
   const recentClaims = [...registry.claims].filter(x => {
     if (typeof x?.claimed !== "string" || !/^\d{4}-\d\d-\d\d$/.test(x.claimed)) return false;
     const date = new Date(`${x.claimed}T00:00:00Z`);
