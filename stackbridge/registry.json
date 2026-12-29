@@ -1,0 +1,108 @@
+{
+ "stackbridge": "1.0",
+ "layer": 6,
+ "generated": "2026-12-29",
+ "contract": "contract.schema.json",
+ "systems": [
+  {
+   "id": "wantprompt",
+   "role": "proof/tools",
+   "capabilities": [
+    "mcp-56-tools",
+    "47-free",
+    "120-prompts",
+    "ci-gate",
+    "model-radar"
+   ],
+   "health_url": "https://wantprompt.com/",
+   "auth": "free tier; Pro keys (Locker in-memory, durable store pending)",
+   "job_ids": [
+    "codex-30min-build-rotation"
+   ],
+   "brief": "~/codex-briefs/wantprompt.md",
+   "paid_facing": "held"
+  },
+  {
+   "id": "dotship",
+   "role": "builder namespace",
+   "capabilities": [
+    "registry-45",
+    "mcp-16-tools",
+    "device-registry",
+    "signed-proof"
+   ],
+   "health_url": "https://jarrenmopar-star.github.io/dotship/",
+   "mcp_url": "https://dotship-mcp.vercel.app/api/mcp",
+   "auth": "claim form + human review; device_action approval-gated",
+   "job_ids": [
+    "codex-30min-build-rotation"
+   ],
+   "brief": "~/codex-briefs/dotship.md",
+   "paid_facing": "held"
+  },
+  {
+   "id": "francobase",
+   "role": "backend",
+   "capabilities": [
+    "mit-v1.7.0",
+    "self-host-backend",
+    "ghcr",
+    "demo-health-verified",
+    "utility-capabilities"
+   ],
+   "health_url": "https://francobase-render.onrender.com/health",
+   "auth": "self-host keys",
+   "job_ids": [
+    "codex-30min-build-rotation",
+    "codex-weekly-update"
+   ],
+   "brief": "~/codex-briefs/francobase.md",
+   "paid_facing": "held"
+  },
+  {
+   "id": "proofship",
+   "role": "proof-gated coding agent",
+   "capabilities": [
+    "cli-doctor-audit-run-gate",
+    "byok incl Google AI Studio",
+    "sha256-attestation"
+   ],
+   "health_url": "https://jarrenmopar-star.github.io/proofship/",
+   "auth": "BYOK, no account",
+   "job_ids": [
+    "codex-30min-build-rotation"
+   ],
+   "brief": "~/codex-briefs/proofship.md",
+   "paid_facing": "held"
+  },
+  {
+   "id": "homerelay",
+   "role": "home pattern \u2014 local pattern only (not hosted)",
+   "capabilities": [
+    "local-pattern-only",
+    "devices",
+    "home"
+   ],
+   "health_url": "https://jarrenmopar-star.github.io/dotship/registry/homerelay.json",
+   "auth": "approval-gated state changes; no public device links",
+   "job_ids": [
+    "codex-30min-build-rotation"
+   ],
+   "brief": "~/codex-briefs/homerelay.md",
+   "paid_facing": "held"
+  }
+ ],
+ "codex_rotation": {
+  "job_ids": [
+   "codex-30min-build-rotation",
+   "codex-weekly-update"
+  ],
+  "rotation": [
+   "wantprompt",
+   "dotship",
+   "francobase",
+   "proofship",
+   "homerelay"
+  ]
+ }
+}
