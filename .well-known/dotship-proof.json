@@ -1,0 +1,88 @@
+{
+ "algorithm": "ed25519",
+ "public_key_hex": "ffc6ecc094d7b509ab6db78700c34c7645f17ac8485f9ec53b9d71a24dd0a12d",
+ "signed_records": {
+  "dotship": {
+   "message": "dotship|Dustin Boyd (founder pool)|verified-owner|2026-12-28|https://jarrenmopar-star.github.io/dotship/",
+   "signature": "7210ae074c37e7464031cc6cec904aee8c008d1ef864af90c16280626cf7b42515eca39a74fe94491f0a39d4cf9e255053dc383b8d13560e7e4c18ba8d2ca90f"
+  },
+  "wantprompt": {
+   "message": "wantprompt|Dustin Boyd (founder pool)|verified-owner|2026-12-28|https://wantprompt.com",
+   "signature": "426b299bcc9adabca6817c722e15601c0c4d0a67ce34a62d8c86b219e24b11c5b2e0a32ee6b42205d3a8c5fd3ffeefebc662b45344e19214a4b5273d47509006"
+  },
+  "francobase": {
+   "message": "francobase|Dustin Boyd (founder pool)|verified-owner|2026-12-28|https://wantprompt.com/francobase.html",
+   "signature": "202f8999b45ca16fa142c2d091875f8c8e2bb9005e6a37700557ef8bb44f3e4ab549799c7accfa62982340388db19924e892c92d494b1f058d0c4d382f7ff201"
+  },
+  "chromebook": {
+   "message": "chromebook|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "cd5c147253c76c6a9b7117e939b7a3c3dcf0f3050200ac9e3a84076d77acf2f524485d829b64bcd1476bce34f4d40b3c48f86e719b1c3267219da9a5fd788807"
+  },
+  "nexbox": {
+   "message": "nexbox|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "53d2a83ef20655500e11bd11dd493988a69fab0fa69079040078da971c3548d9b1508fc9c03e279941f3496c970dbdd37b6f77aac0a6372a3ff665274af8bc08"
+  },
+  "pixel": {
+   "message": "pixel|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "1d86c99b9e78daa018222d5bc9e28a58187d7657c4cfad406e1a1ce3d23ad2b3c2fc2e8725ff7e59e8f506ebe77918fb061e0e590469ec715627db9e00067204"
+  },
+  "ea9500": {
+   "message": "ea9500|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "4b19f21e92f6ee34e1a0b1106f0edaecd7cf2a91fb7df986a686bcb10bdb8e82425ec99754439e311dc431b6023d74aca03e68fb23911b3d46f7accc06184e03"
+  },
+  "gs605": {
+   "message": "gs605|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "0d18d12c35ddd5cac81ea4938456437f490d3949f25143813f855b4ede93db5c9061a49c2e6df745650c69de406a9578255e49434f9bdfa3215762e8080b630b"
+  },
+  "lg-bpm53": {
+   "message": "lg-bpm53|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "8ea6cc752ac98a58e6e8146c966b8801d640fbc3adc2fbbb329cd0a61a2a8c705501dac4bbc4bfdb8fb6bfa86f3e7c529f1efbc55ff0f08478740b7b7b764e03"
+  },
+  "clickfree": {
+   "message": "clickfree|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "06b243326946a442b27ffc29919b31e24addac80cd6b2983c50bdf3112fdd7ecfd1cdd5aebd0a9018132c39317bf6cbc54ab2d447666617b012c7774a258cc0c"
+  },
+  "t-key": {
+   "message": "t-key|DotShip device registry|verified-owner|2026-12-28|",
+   "signature": "514bbbf8669c70b10f8b3f37f13edab975d49b29c98b208f4c09af4d944590313e0ea5d9835be6740ba632056ab5632cc8dec243c8476450c898f7fa1226520b"
+  },
+  "resale-road": {
+   "message": "resale-road|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "48f80b20bdea307d45a38613f07e3c80495c1d93ea41bb325af7f90f31dd10b6b653bc272f8f8abd81f5c58e69ef9f9d16d4d6ba3f1916717323a3a337dd2e0c"
+  },
+  "mound-crown": {
+   "message": "mound-crown|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "765bb8cb2f7285335eafa42d7882d9c823600e2ce02350649482b03a054d696ea0d6361039e09802b6b6dba95b7495c923c4702d431de2aebfe46232673b9605"
+  },
+  "dungeon-ledger": {
+   "message": "dungeon-ledger|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "2ba3bfb5c54f36d7257381d88002296b44d6acf67e5a0a43767ed5ced9c41c6ddb8b7c139982e75c60142512d1c013702e9601f4f07f7b096d5ee14ed2f33a0d"
+  },
+  "starwagon": {
+   "message": "starwagon|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "a26e07896b7149fbbc7cd0a82b06c4f11f797b223c496bfd1015d4f8ccfb4c39a529cb3f84bad3956ebb00f79ea566d56b9a60f20b7f485c8c2dda4a81003405"
+  },
+  "meadow-pals": {
+   "message": "meadow-pals|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "e2533480243af3e1e4cfee9c2ea2ad71fa0a20dfef9fa214dc344c98494704e6a9b8dbc4fa5a66eccdcea8350b22c4ea89e7c5974c01e9774449947ee8f9a90b"
+  },
+  "pushthrough": {
+   "message": "pushthrough|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "2377729f4539739d2524735a99f7dadd3fa5ff371871d9d30ba2b8e8fa26361c782163cce9f66ac00855c67d65a706b9c1bcbae2e11e96ac684a112fbb176403"
+  },
+  "flipcalc": {
+   "message": "flipcalc|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "efbb97ffd9cdf965beb0adab6c082fff3647b85e21d5411ea7391b5df92e461dd0a8ef5b2fdfdc667737c243369f8cc27b19395e7dfe7225fd8efd2b0422e30b"
+  },
+  "homerelay": {
+   "message": "homerelay|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "f78b2feba83412a264dc4c771a36024a3f33b3a65c4358a342cbd1203cbdc61d52d4cb91d9451eb4b36bb250d58cb65802097784cf52ffd8e3c95740d68b680b"
+  },
+  "vaultmarket": {
+   "message": "vaultmarket|Dustin Boyd (founder pool)|verified-owner|2026-12-28|",
+   "signature": "64d1f61378cc198bd0d54a5d09a141d0348c43fd80bcca89d89c37e7a73c8993dace531f5a9615df15a969423b527b78cdc54eb78b3ef36b60bc3e4dd41d470e"
+  }
+ },
+ "verify": "ed25519 verify signature over message bytes with public_key_hex",
+ "note": "Founder/device records signed by DotShip operator key. External claims signed after ownership challenge."
+}
