@@ -447,7 +447,7 @@
    "ans_name": "ans://v1.0.0.pixel.dotship"
   },
   {
-   "name": "ea9500",
+   "name": "router",
    "template": "agent",
    "owner": "DotShip device registry",
    "status": "registered",
@@ -458,10 +458,10 @@
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
    "project_status": "registered",
-   "ans_name": "ans://v1.0.0.ea9500.dotship"
+   "ans_name": "ans://v1.0.0.router.dotship"
   },
   {
-   "name": "gs605",
+   "name": "switch",
    "template": "agent",
    "owner": "DotShip device registry",
    "status": "registered",
@@ -472,10 +472,10 @@
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
    "project_status": "registered",
-   "ans_name": "ans://v1.0.0.gs605.dotship"
+   "ans_name": "ans://v1.0.0.switch.dotship"
   },
   {
-   "name": "lg-bpm53",
+   "name": "bluray",
    "template": "agent",
    "owner": "DotShip device registry",
    "status": "registered",
@@ -486,7 +486,7 @@
    "trust": "verified-owner",
    "last_checked": "2026-12-28",
    "project_status": "registered",
-   "ans_name": "ans://v1.0.0.lg-bpm53.dotship"
+   "ans_name": "ans://v1.0.0.bluray.dotship"
   },
   {
    "name": "clickfree",
@@ -963,8 +963,8 @@
    "setup": "Join the private network; approvals stay on-device."
   },
   {
-   "name": "ea9500",
-   "handle": "ea9500.dotship",
+   "name": "router",
+   "handle": "router.dotship",
    "role": "Network",
    "device": "Linksys EA9500 router (bridge)",
    "capabilities": [
@@ -980,8 +980,8 @@
    "setup": "Power-cycle first on any fault; admin stays private, never published."
   },
   {
-   "name": "gs605",
-   "handle": "gs605.dotship",
+   "name": "switch",
+   "handle": "switch.dotship",
    "role": "Network",
    "device": "Netgear GS605 switch",
    "capabilities": [
@@ -997,8 +997,8 @@
    "setup": "Plug in; front lights show link. No admin surface exists."
   },
   {
-   "name": "lg-bpm53",
-   "handle": "lg-bpm53.dotship",
+   "name": "bluray",
+   "handle": "bluray.dotship",
    "role": "Media endpoint",
    "device": "LG BPM53 Blu-ray player",
    "capabilities": [

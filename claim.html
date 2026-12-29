@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Claim a DotShip name — no pull request needed</title>
+<meta name="description" content="Claim your builder name on DotShip with a simple form. Human review, free, no card.">
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#070b18;color:#eef1ff;line-height:1.6}.wrap{max-width:640px;margin:0 auto;padding:40px 18px}
+.card{background:#111936;border:1px solid #26305a;border-radius:16px;padding:24px}a{color:#5eead4}.mut{color:#9aa6cc}
+label{display:block;margin:14px 0 4px}input,select,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #26305a;background:#0b1230;color:#eef1ff;box-sizing:border-box}
+button{margin-top:18px;padding:12px 20px;border:0;border-radius:10px;background:#5eead4;color:#04211c;font-weight:700;cursor:pointer}</style></head>
+<body><div class="wrap"><p><a href="index.html">← DotShip</a></p>
+<h1>Claim your name</h1>
+<p class="mut">Free. Human review. No pull request needed — this form opens a pre-filled claim request; submit it and we register your name after review. Prefer code? The PR path still works.</p>
+<div class="card">
+<label>Name (3–30 chars, lowercase, hyphens ok)</label><input id="name" placeholder="myagent">
+<label>Template</label><select id="template">
+<option>agent</option><option>tool</option><option>directory</option><option>storefront</option><option>portfolio</option><option>linkhub</option><option>docs</option><option>newsletter</option><option>community</option><option>api</option><option>game</option><option>local</option></select>
+<label>Your name / handle (owner)</label><input id="owner" placeholder="Your name">
+<label>Your URL (optional, proves ownership)</label><input id="url" placeholder="https://">
+<label>What is it? (one line)</label><textarea id="desc" rows="2"></textarea>
+<button id="go">Submit claim request →</button>
+<p class="mut" id="msg"></p>
+</div></div>
+<script>
+const esc=s=>String(s).replace(/[<>&"]/g,"");
+document.getElementById("go").onclick=()=>{
+ const name=esc(document.getElementById("name").value.trim().toLowerCase());
+ if(!/^[a-z][a-z0-9-]{2,29}$/.test(name)||name.includes("--")){document.getElementById("msg").textContent="Name must be 3–30 chars: lowercase letters, numbers, single hyphens, start with a letter.";return;}
+ const claim={name,template:document.getElementById("template").value,owner:esc(document.getElementById("owner").value.trim()).slice(0,80),
+   url:esc(document.getElementById("url").value.trim()),description:esc(document.getElementById("desc").value.trim()).slice(0,200),status:"pending-review"};
+ const title=encodeURIComponent("Claim @"+name);
+ const body=encodeURIComponent("DotShip claim request\n\n```json\n"+JSON.stringify(claim,null,1)+"\n```\n\nOwnership proof: add a link to https://jarrenmopar-star.github.io/dotship/tenant.html?name="+name+" on your URL, or reply from a matching account.");
+ location.href="https://github.com/jarrenmopar-star/dotship/issues/new?title="+title+"&body="+body+"&labels=claim";
+};
+</script></body></html>
