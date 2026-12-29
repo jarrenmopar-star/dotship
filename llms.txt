@@ -3,7 +3,8 @@
 - Site: https://jarrenmopar-star.github.io/dotship/
 - Connectivity (discover→resolve→verify→connect→act): https://jarrenmopar-star.github.io/dotship/connectivity.html
 - Agent card (A2A v1.0 shape): https://jarrenmopar-star.github.io/dotship/.well-known/agent-card.json
-- Registry: https://jarrenmopar-star.github.io/dotship/registry.json (45 claims, trust labels, ans_name per claim — ANS-aligned, not ANS-registered)
+- Per-name resolve: https://jarrenmopar-star.github.io/dotship/registry/<name>.json
+- Registry: https://jarrenmopar-star.github.io/dotship/registry.json (45 records: 12 founder, 25 seed, 8 devices, 0 external claims yet; trust labels, ans_name per claim — ANS-aligned, not ANS-registered)
 - Explore: https://jarrenmopar-star.github.io/dotship/explore.html · Devices: https://jarrenmopar-star.github.io/dotship/devices.html · Automations: https://jarrenmopar-star.github.io/dotship/automations.html · Compare: https://jarrenmopar-star.github.io/dotship/compare.html
 - Templates (12): agent, tool, directory, storefront, portfolio, linkhub, docs, newsletter, community, api, game, local
 - Connectors: 27 (Claude Code/Desktop, Cursor, VS Code, Windsurf, Cline, Continue, Zed, ChatGPT, Gemini CLI, Codex, Copilot, JetBrains, Replit, Lovable, v0, Bolt, Zapier, Make, n8n, Pipedream, IFTTT, Slack, Discord, Telegram, GitHub, Home Assistant)

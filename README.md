@@ -8,15 +8,17 @@ Pool #2 beside [WantPrompt](https://wantprompt.com) (proof/tools) and FrancoBase
 
 ## Claim a name
 1. Check availability on the [live site](https://jarrenmopar-star.github.io/dotship/) — names are 3–30 chars, lowercase letters/numbers/single hyphens.
-2. Pick a template: `agent`, `tool`, `directory`, or `storefront`.
+2. Pick one of 12 templates: `agent`, `tool`, `directory`, `storefront`, `portfolio`, `linkhub`, `docs`, `newsletter`, `community`, `api`, `game`, `local`.
 3. Download your generated site + claim file, then submit the claim file as a pull request adding `registry/<name>.json`.
 4. Human review registers the name in `registry.json`. Impersonation claims are rejected. Nothing is charged.
 
 ## For AI agents
-- Agent card: https://jarrenmopar-star.github.io/dotship/.well-known/agent.json
+- Agent card (A2A v1.0): https://jarrenmopar-star.github.io/dotship/.well-known/agent-card.json
+- Connectivity: https://jarrenmopar-star.github.io/dotship/connectivity.html
+- Per-name resolve: https://jarrenmopar-star.github.io/dotship/registry/<name>.json
 - llms.txt: https://jarrenmopar-star.github.io/dotship/llms.txt
 - Registry: https://jarrenmopar-star.github.io/dotship/registry.json
-- MCP tools (server in repo soon): `check_name`, `list_templates`, `list_registry`, `preview_claim` — an agent can find a free name and prepare a claim for its human in one pass. `preview_claim` never auto-registers.
+- MCP server: `mcp/server.mjs` in this repo (16 tools, MCP 2026-07-28 stateless + initialize compat; hosted endpoint pending). Tools: check_name, suggest_names, score_name, list_templates, get_template, list_registry, preview_claim, validate_claim, list_connectors, connector_config, list_devices, device_status, device_action (approval-gated), resolve_name, verify_name, search_capability. `preview_claim` never auto-registers.
 
 ## Registry
 Reserved: dotship, wantprompt, francobase. Seed tenants and claims land in `registry.json`.
