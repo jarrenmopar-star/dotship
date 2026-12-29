@@ -9,6 +9,6 @@
 - Templates (12): agent, tool, directory, storefront, portfolio, linkhub, docs, newsletter, community, api, game, local
 - Connectors: 27 (Claude Code/Desktop, Cursor, VS Code, Windsurf, Cline, Continue, Zed, ChatGPT, Gemini CLI, Codex, Copilot, JetBrains, Replit, Lovable, v0, Bolt, Zapier, Make, n8n, Pipedream, IFTTT, Slack, Discord, Telegram, GitHub, Home Assistant)
 - MCP tools (16): check_name, suggest_names, score_name, list_templates, get_template, list_registry, preview_claim, validate_claim, list_connectors, connector_config, list_devices, device_status, device_action, resolve_name, verify_name, search_capability
-- MCP spec: 2026-07-28 stateless core supported (server/discover) + initialize compat back to 2025-03-26. Hosted endpoint pending; server runs locally from repo.
+- MCP spec: 2026-07-28 stateless core supported (server/discover) + initialize compat back to 2025-03-26. Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp (also runs locally from repo).
 - Auth: read tools public. device_action state-changing = pending-approval, never executes. Hosted endpoint: OAuth 2.1 resource server, RFC 9728 PRM, CIMD preferred.
 - Claims are human-reviewed via pull request. Nothing is charged on the site.
