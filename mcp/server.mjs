@@ -76,7 +76,11 @@ function callTool(name, args = {}) {
 const SUPPORTED = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 for (const t of tools) t.annotations = { readOnlyHint: t.name !== "device_action", destructiveHint: false, openWorldHint: false };
 function rpc(msg) {
+  if (!msg || typeof msg !== "object" || Array.isArray(msg) || msg.jsonrpc !== "2.0" || typeof msg.method !== "string")
+    return { jsonrpc: "2.0", id: msg && Object.hasOwn(msg, "id") ? msg.id : null, error: { code: -32600, message: "Invalid Request" } };
   const { id, method, params = {} } = msg;
+  if (!params || typeof params !== "object" || Array.isArray(params))
+    return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "Invalid params" } };
   try {
     // MCP 2026-07-28 stateless core: no handshake/session; discovery on demand.
     if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.0.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
@@ -84,6 +88,10 @@ function rpc(msg) {
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools } };
     if (method === "tools/call") {
+      if (typeof params.name !== "string" || !params.name || (params.arguments !== undefined && (!params.arguments || typeof params.arguments !== "object" || Array.isArray(params.arguments))))
+        return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "tools/call requires a tool name and an object arguments value" } };
+      if (!tools.some(t => t.name === params.name))
+        return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: `Unknown tool: ${params.name}` } };
       const out = callTool(params.name, params.arguments);
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out } };
     }
@@ -92,7 +100,7 @@ function rpc(msg) {
   } catch (e) { return { jsonrpc: "2.0", id, error: { code: -32603, message: String(e.message || e) } }; }
 }
 
-const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "1.0.0", mcp: { transport: "streamable-http", path: "/mcp", tools: tools.map(t => t.name) }, templates: registry.templates.map(t => t.id) };
+const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "1.0.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name) }, templates: registry.templates.map(t => t.id) };
 
 export const server = createServer((req, res) => {
   const send = (code, body, type = "application/json") => { res.writeHead(code, { "content-type": type, "access-control-allow-origin": "*" }); res.end(typeof body === "string" ? body : JSON.stringify(body)); };
@@ -102,7 +110,8 @@ export const server = createServer((req, res) => {
   if (path === "/.well-known/agent.json" || path === "/.well-known/agent-card.json") return send(200, agentCard);
   if (path === "/registry.json") return send(200, registry);
   if (path === "/mcp" && req.method === "POST") {
-    let data = ""; req.on("data", c => { data += c; if (data.length > 65536) req.destroy(); }); req.on("end", () => {
+    let data = "", tooLarge = false; req.on("data", c => { if (tooLarge) return; data += c; if (Buffer.byteLength(data) > 65536) { tooLarge = true; send(413, { error: "request body too large", maxBytes: 65536 }); } }); req.on("end", () => {
+      if (tooLarge) return;
       try { const out = rpc(JSON.parse(data)); out ? send(200, out) : send(202, ""); }
       catch { send(400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }); }
     }); return;
