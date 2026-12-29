@@ -1,0 +1,18 @@
+{
+ "name": "dotship",
+ "template": "directory",
+ "owner": "Dustin Boyd (founder pool)",
+ "status": "founder",
+ "trust": "verified-owner",
+ "capabilities": [
+  "namespace",
+  "registry",
+  "mcp"
+ ],
+ "url": "https://jarrenmopar-star.github.io/dotship/",
+ "last_checked": "2026-12-28",
+ "ans_name": "ans://v1.0.0.dotship.dotship",
+ "project_status": "active",
+ "resolve_url": "https://jarrenmopar-star.github.io/dotship/registry/dotship.json",
+ "tenant_url": "https://jarrenmopar-star.github.io/dotship/tenant.html?name=dotship"
+}

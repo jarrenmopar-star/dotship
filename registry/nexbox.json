@@ -1,0 +1,16 @@
+{
+ "name": "nexbox",
+ "template": "agent",
+ "owner": "DotShip device registry",
+ "status": "registered",
+ "trust": "verified-owner",
+ "capabilities": [
+  "agent"
+ ],
+ "url": null,
+ "last_checked": "2026-12-28",
+ "ans_name": "ans://v1.0.0.nexbox.dotship",
+ "project_status": "registered",
+ "resolve_url": "https://jarrenmopar-star.github.io/dotship/registry/nexbox.json",
+ "tenant_url": "https://jarrenmopar-star.github.io/dotship/tenant.html?name=nexbox"
+}

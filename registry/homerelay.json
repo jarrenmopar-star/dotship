@@ -1,0 +1,17 @@
+{
+ "name": "homerelay",
+ "template": "tool",
+ "owner": "Dustin Boyd (founder pool)",
+ "status": "founder",
+ "trust": "verified-owner",
+ "capabilities": [
+  "devices",
+  "home"
+ ],
+ "url": "",
+ "last_checked": "2026-12-28",
+ "ans_name": "ans://v1.0.0.homerelay.dotship",
+ "project_status": "active",
+ "resolve_url": "https://jarrenmopar-star.github.io/dotship/registry/homerelay.json",
+ "tenant_url": "https://jarrenmopar-star.github.io/dotship/tenant.html?name=homerelay"
+}
