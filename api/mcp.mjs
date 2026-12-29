@@ -90,7 +90,7 @@ const worker = {
 
 // Vercel adapter: bridge Node req/res to fetch handler above.
 export default async function handler(req, res) {
-  const url = "https://" + req.headers.host + req.url;
+  const u = new URL(req.url, "https://" + req.headers.host); if (u.pathname === "/api/mcp") u.pathname = "/mcp"; const url = u.toString();
   const init = { method: req.method, headers: req.headers };
   if (req.method !== "GET" && req.method !== "HEAD") init.body = JSON.stringify(req.body || {});
   const out = await worker.fetch(new Request(url, init));
