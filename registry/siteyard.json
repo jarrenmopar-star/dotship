@@ -1,0 +1,16 @@
+{
+ "name": "siteyard",
+ "template": "directory",
+ "owner": "DotShip seed tenant",
+ "status": "seed",
+ "trust": "self-reported",
+ "capabilities": [
+  "directory"
+ ],
+ "url": null,
+ "last_checked": "2026-12-28",
+ "ans_name": "ans://v1.0.0.siteyard.dotship",
+ "project_status": "seed",
+ "resolve_url": "https://jarrenmopar-star.github.io/dotship/registry/siteyard.json",
+ "tenant_url": "https://jarrenmopar-star.github.io/dotship/tenant.html?name=siteyard"
+}
