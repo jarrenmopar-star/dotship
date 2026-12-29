@@ -5,7 +5,7 @@
 .card{background:#111936;border:1px solid #26305a;border-radius:16px;padding:24px;margin:18px 0;overflow-x:auto}a{color:#5eead4}.mut{color:#9aa6cc}
 table{width:100%;border-collapse:collapse;min-width:640px}td,th{border-bottom:1px solid #26305a;padding:10px;text-align:left;vertical-align:top}
 code,pre{background:#0b1230;border-radius:8px}pre{padding:14px;overflow-x:auto}code{padding:2px 6px}</style></head>
-<body><div class="wrap"><p><a href="index.html">← DotShip</a> · <a href="explore.html">Explore</a> · <a href="compare.html">Compare</a></p>
+<body><div class="wrap"><p><a href="index.html">← DotShip</a> · <a href="explore.html">Explore</a> · <a href="stats.html">Live registry stats</a> · <a href="mcp-config.html">Generate client config</a> · <a href="compare.html">Compare</a></p>
 <h1>Agent connectivity &amp; workflows</h1>
 <p class="mut">How another agent finds a DotShip name, checks it, connects, and acts — with honest labels: <strong>aligned</strong> means we follow the published shape; <strong>certified/registered</strong> means a standards body or registry has accepted us. We claim only what's true. Audited Dec 28, 2026.</p>
 
@@ -31,7 +31,7 @@ code,pre{background:#0b1230;border-radius:8px}pre{padding:14px;overflow-x:auto}c
 </table></div>
 
 <div class="card"><h2>Connect your client</h2>
-<p class="mut">Replace <code>&lt;ENDPOINT&gt;</code> with the hosted MCP URL when it ships, or run <code>mcp/server.mjs</code> locally and use <code>http://localhost:8791/mcp</code>. All 27 connector configs: MCP <code>list_connectors</code> / <code>connector_config</code>.</p>
+<p class="mut">Hosted MCP is live at <code>https://dotship-mcp.vercel.app/api/mcp</code>. <a href="mcp-config.html">Generate and copy a client config →</a> All 27 connector configs: MCP <code>list_connectors</code> / <code>connector_config</code>.</p>
 <h3>Claude Code</h3><pre>claude mcp add --transport http dotship &lt;ENDPOINT&gt;</pre>
 <h3>Cursor (.cursor/mcp.json) · Windsurf · Cline · Claude Desktop</h3>
 <pre>{ "mcpServers": { "dotship": { "url": "&lt;ENDPOINT&gt;" } } }</pre>

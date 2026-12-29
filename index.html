@@ -25,7 +25,7 @@ code,pre{background:#0d1430;border:1px solid var(--line);border-radius:10px}code
 details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:10px 0}summary{cursor:pointer;font-weight:700}
 a{color:var(--acc)}
 </style></head><body><div class="wrap">
-<header><div class="logo">dot<span>ship</span></div><nav><a href="#claim">Claim</a><a href="#templates">Templates</a><a href="#connectors">Connectors</a><a href="#tools">Tools</a><a href="#registry">Registry</a><a href="explore.html">Explore</a><a href="devices.html">Devices</a><a href="compare.html">Compare</a><a href="vs.html">vs Linktree</a><a href="#faq">FAQ</a></nav></header>
+<header><div class="logo">dot<span>ship</span></div><nav><a href="#claim">Claim</a><a href="#templates">Templates</a><a href="#connectors">Connectors</a><a href="#tools">Tools</a><a href="#registry">Registry</a><a href="explore.html">Explore</a><a href="stats.html">Live stats</a><a href="mcp-config.html">Connect MCP</a><a href="devices.html">Devices</a><a href="compare.html">Compare</a><a href="vs.html">vs Linktree</a><a href="#faq">FAQ</a></nav></header>
 
 <h1>One name for you,<br><em>your agent, and your house.</em></h1>
 <p class="sub">Free human page + agent card + MCP endpoint + device registry in ONE claimed name. Rivals charge $9–10/yr for identity only. Pool #2 beside <a href="https://wantprompt.com">WantPrompt</a>. Claim a handle, pick a template, download a generated site, and plug it into 27 MCP clients, builders and automations. No card. Human-reviewed claims. Nothing charged on this page.</p>
@@ -85,6 +85,7 @@ a{color:var(--acc)}
 <script>
 let REG={reserved:[],claims:[],templates:[],connectors:[]},current=null;
 const $=id=>document.getElementById(id);
+const MCP_ENDPOINT="https://dotship-mcp.vercel.app/api/mcp";
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function checkName(raw){const name=String(raw||"").trim().toLowerCase();
  if(!/^[a-z][a-z0-9-]{2,29}$/.test(name)||name.includes("--")||name.endsWith("-"))return{name,available:false,reason:"Use 3–30 characters: lowercase letters, numbers, single hyphens; start with a letter."};
@@ -96,7 +97,7 @@ function render(){
  $("stats").innerHTML=[[REG.templates.length,"templates"],[REG.connectors.length,"connectors"],[REG.claims.length,"names in registry"],[16,"MCP tools"]].map(x=>`<div><b>${x[0]}</b><span>${x[1]}</span></div>`).join("");
  $("template").innerHTML=REG.templates.map(t=>`<option value="${esc(t.id)}">${esc(t.label)} — ${esc(t.desc)}</option>`).join("");
  renderTpl("");renderConn("");renderReg("");
- $("mcpConfig").textContent=JSON.stringify({mcpServers:{dotship:{url:location.origin+location.pathname.replace(/[^/]*$/,"")+"mcp"}}},null,2);}
+ $("mcpConfig").textContent=JSON.stringify({mcpServers:{dotship:{url:MCP_ENDPOINT}}},null,2);}
 function renderTpl(q){$("tplGrid").innerHTML=REG.templates.filter(t=>(t.label+t.desc).toLowerCase().includes(q)).map(t=>`<div class="tile"><span class="tag">template</span><b>${esc(t.label)}</b><p>${esc(t.desc)}</p></div>`).join("")||'<p class="mut">No templates match.</p>';}
 function renderConn(q){$("connGrid").innerHTML=REG.connectors.filter(c=>(c.name+c.type).toLowerCase().includes(q)).map(c=>`<div class="tile" data-conn="${esc(c.name)}" style="cursor:pointer"><span class="tag">${esc(c.type)}</span><b>${esc(c.name)}</b><p>${esc(c.how)}</p></div>`).join("")||'<p class="mut">No connectors match.</p>';
  document.querySelectorAll("[data-conn]").forEach(el=>el.onclick=()=>{const c=REG.connectors.find(x=>x.name===el.dataset.conn);
@@ -124,6 +125,6 @@ $("dlAgent").onclick=()=>{if(!current?.available)return;download("agent.json",JS
 $("dlLlms").onclick=()=>{if(!current?.available)return;download("llms.txt",`# @${current.name}\n> ${$("owner").value.trim()||current.name} on DotShip (${$("template").value} template).\nNamespace: dotship · Handle: @${current.name}\n`,"text/plain");};
 $("dlSite").onclick=()=>{if(!current?.available)return;const t=$("template").value,o=esc($("owner").value.trim()||current.name);
  download(current.name+"-site.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@${current.name} — ${o}</title><meta name="description" content="${o} on DotShip (${t} template). Agent-readable home page."></head><body style="font-family:system-ui;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.6"><h1>@${current.name}</h1><p><strong>${o}</strong></p><p>This is my DotShip ${t} site. Edit this file, put it anywhere on the web, and agents can read it.</p><h2>For AI agents</h2><p>Namespace: dotship · Handle: @${current.name} · Template: ${t}</p><footer><small>Built on DotShip — claim your own name free.</small></footer></body></html>`);};
-$("copyCfg").onclick=async()=>{await navigator.clipboard.writeText($("mcpConfig").textContent);$("copyCfg").textContent="Copied";setTimeout(()=>$("copyCfg").textContent="Copy MCP config",1500);};
+$("copyCfg").onclick=async()=>{try{await navigator.clipboard.writeText($("mcpConfig").textContent);$("copyCfg").textContent="Copied";}catch{$("copyCfg").textContent="Select config to copy";}setTimeout(()=>$("copyCfg").textContent="Copy MCP config",1500);};
 fetch("registry.json").then(r=>r.json()).then(j=>{REG=j;render();}).catch(()=>{$("verdict").textContent="Registry failed to load — refresh.";$("verdict").className="bad";});
 </script></body></html>
