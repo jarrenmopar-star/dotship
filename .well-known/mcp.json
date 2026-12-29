@@ -1,11 +1,13 @@
 {
  "name": "dotship",
  "version": "2.0.0",
- "description": "DotShip registry MCP server (16 tools). Hosted endpoint pending; run locally from the repo.",
+ "description": "DotShip registry MCP server (16 tools). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
  "transport": "streamable-http",
  "specVersions": [
   "2026-07-28",
-  "2025-11-25"
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26"
  ],
  "tools": [
   "check_name",
