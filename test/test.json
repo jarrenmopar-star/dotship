@@ -1,1 +1,720 @@
-{"instructions":"Run each check, report pass/fail with exact evidence (status code, key fields). Read-only checks only: do not claim names, create accounts, or submit forms. Nothing here charges money; paid tiers are held. GET on an MCP endpoint returning 404/405 is expected — MCP is POST JSON-RPC.","name":"Flagship external-AI test manifest","systems":[{"checks":[{"expect":"200","type":"GET","url":"https://wantprompt.com/"},{"expect":"200 JSON ok=true, tools_total=56, free_tools has 47 entries, prompts=120","type":"GET","url":"https://relay.wantprompt.com/mcp/health"},{"body":{"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"external-test","version":"1"},"protocolVersion":"2025-03-26"}},"expect":"result.serverInfo.name=wantprompt","headers":{"Accept":"application/json, text/event-stream","Content-Type":"application/json"},"type":"POST","url":"https://relay.wantprompt.com/mcp"},{"body":{"id":2,"jsonrpc":"2.0","method":"tools/list","params":{}},"expect":"result.tools length 56, includes search_prompts and model_migration_scan","headers":{"Accept":"application/json, text/event-stream","Content-Type":"application/json"},"type":"POST","url":"https://relay.wantprompt.com/mcp"},{"body":{"id":3,"jsonrpc":"2.0","method":"tools/call","params":{"arguments":{"query":"code review"},"name":"search_prompts"}},"expect":"results include a Code Reviewer prompt","headers":{"Accept":"application/json, text/event-stream","Content-Type":"application/json"},"type":"POST","url":"https://relay.wantprompt.com/mcp"}],"name":"WantPrompt","role":"Prompt library + MCP tools (56 tools, 47 free, no auth for free tier)"},{"checks":[{"expect":"200","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/"},{"expect":"200 JSON registry; claims are founder/seed/device-registered, 0 external owners — seed is not adoption","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/registry.json"},{"body":{"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"external-test","version":"1"},"protocolVersion":"2025-03-26"}},"expect":"result.serverInfo.name=dotship","headers":{"Accept":"application/json, text/event-stream","Content-Type":"application/json"},"type":"POST","url":"https://dotship-mcp.vercel.app/api/mcp"},{"body":{"id":2,"jsonrpc":"2.0","method":"tools/list","params":{}},"expect":"result.tools length 20, includes check_name, resolve_name, device_action, verify_bundle","headers":{"Accept":"application/json, text/event-stream","Content-Type":"application/json"},"type":"POST","url":"https://dotship-mcp.vercel.app/api/mcp"},{"body":{"id":3,"jsonrpc":"2.0","method":"tools/call","params":{"arguments":{"name":"dotship"},"name":"resolve_name"}},"expect":"resolved=true, handle=@dotship","headers":{"Accept":"application/json, text/event-stream","Content-Type":"application/json"},"type":"POST","url":"https://dotship-mcp.vercel.app/api/mcp"},{"body":{"id":4,"jsonrpc":"2.0","method":"tools/call","params":{"arguments":{"name":"testprobe123"},"name":"check_name"}},"expect":"available=true (read-only; do NOT claim it)","headers":{"Accept":"application/json, text/event-stream","Content-Type":"application/json"},"type":"POST","url":"https://dotship-mcp.vercel.app/api/mcp"}],"name":"DotShip","role":"Free builder namespace + registry + hosted MCP (20 tools)"},{"checks":[{"expect":"200 JSON ok=true, service=francobase-core, version=1.7.0 (free-tier cold start can take ~30-60s on first hit; retry once before failing it)","type":"GET","url":"https://francobase-render.onrender.com/health"},{"expect":"200 JSON ok=true with discovery paths and features","type":"GET","url":"https://francobase-render.onrender.com/utility/capabilities"},{"expect":"200 OpenAPI document","type":"GET","url":"https://francobase-render.onrender.com/utility/openapi.json"},{"expect":"200 repo, MIT","type":"GET","url":"https://github.com/jarrenmopar-star/francobase"}],"name":"FrancoBase","role":"MIT self-host backend (auth/rest/realtime/storage), hosted demo"},{"checks":[{"expect":"200","type":"GET","url":"https://jarrenmopar-star.github.io/proofship/"},{"expect":"200 JSON","type":"GET","url":"https://jarrenmopar-star.github.io/proofship/agent.json"},{"expect":"200 text","type":"GET","url":"https://jarrenmopar-star.github.io/proofship/llms.txt"},{"command":"git clone https://github.com/jarrenmopar-star/proofship && cd proofship && npm test","expect":"tests pass, exit 0 (Node >=18, zero deps)","type":"LOCAL"}],"name":"ProofShip","role":"Proof-gated coding agent CLI (local, BYOK/free models, signed attestations)"},{"checks":[{"expect":"200 demo page; in-browser simulator denies self-approve and replay","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/homerelay/"},{"expect":"200 JSON, project_status local-pattern-only","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/registry/homerelay.json"},{"command":"mkdir -p homerelay/lib homerelay/bin && cd homerelay && curl -O https://jarrenmopar-star.github.io/dotship/homerelay/src/config.example.json && curl -o lib/relay.mjs https://jarrenmopar-star.github.io/dotship/homerelay/src/lib/relay.mjs && curl -o lib/dotship-bridge.mjs https://jarrenmopar-star.github.io/dotship/homerelay/src/lib/dotship-bridge.mjs && curl -o lib/media-adapter.mjs https://jarrenmopar-star.github.io/dotship/homerelay/src/lib/media-adapter.mjs && curl -o bin/homerelay.mjs https://jarrenmopar-star.github.io/dotship/homerelay/src/bin/homerelay.mjs && node bin/homerelay.mjs demo","expect":"19x DEMO OK then DEMO PASS, exit 0","type":"LOCAL"}],"name":"HomeRelay","role":"Local approval broker: read auto-approves, state needs distinct approver, replay denied. Fake devices only in demo."},{"checks":[{"expect":"200","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/stackbridge/"},{"expect":"200 JSON listing the core systems with health URLs","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/stackbridge/registry.json"},{"expect":"200; permanent free tier on all six, paid = upgrade/service, held","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/stackbridge/money.html"}],"name":"StackBridge","role":"Layer 6: shared contract + registry + audit across the core five"},{"checks":[{"expect":"200 demo; sample brief validates ok=true, bad brief fails","type":"GET","url":"https://jarrenmopar-star.github.io/dotship/francobuilder/"},{"command":"curl -O https://jarrenmopar-star.github.io/dotship/francobuilder/brief_check.py && curl -O https://jarrenmopar-star.github.io/dotship/francobuilder/sample-brief.md && python3 brief_check.py sample-brief.md","expect":"ok=true, deliverables=[slugify.py], sha256=86c39cc9f6de4b449e01ab9a5b83775cd36b9d5064aaa1060f6bce7a6b033cd2, exit 0","type":"LOCAL"}],"name":"FrancoBuilder","role":"Compounding evolutionary builder; public surface is the sealed-brief gate"}],"version":"2026-12-30"}
+{
+ "name": "Flagship external-AI test manifest",
+ "schema_version": 2,
+ "version": "2026-12-30-v2",
+ "generated_at": "2026-12-30T18:25:22Z",
+ "canonical_url": "https://jarrenmopar-star.github.io/dotship/test/test.json",
+ "test_page": "https://jarrenmopar-star.github.io/dotship/test/",
+ "status_url": "https://jarrenmopar-star.github.io/dotship/test/status.json",
+ "taxonomy": "7 flagships = core five (WantPrompt, DotShip, FrancoBase, ProofShip, HomeRelay) + StackBridge (layer 6) + FrancoBuilder (demo). 'All six' = core five + StackBridge, used only for free-tier scope.",
+ "instructions": "Run each check, assert expect_status/expect_json/expect_contains/expect_exit, report pass/fail with exact evidence. Read-only only: do not claim names, create accounts, submit forms. Nothing charges; paid held, free permanent. Negative checks are labeled negative=true and must fail in the stated way. GET on MCP POST endpoint 404/405 is expected.",
+ "systems": [
+  {
+   "name": "WantPrompt",
+   "taxonomy": "core-five",
+   "version": "1.19.0",
+   "commit_sha": null,
+   "deployed_at": null,
+   "role": "Prompt library + MCP tools (56 tools, 47 free, 120 prompts, no auth for free tier). Paid Pro held.",
+   "next_action": {
+    "label": "Install WantPrompt MCP (free tier, no auth)",
+    "claude_code_or_desktop": {
+     "mcpServers": {
+      "wantprompt": {
+       "type": "http",
+       "url": "https://relay.wantprompt.com/mcp"
+      }
+     }
+    },
+    "cursor": {
+     "mcpServers": {
+      "wantprompt": {
+       "url": "https://relay.wantprompt.com/mcp"
+      }
+     }
+    },
+    "note": "Paste into your MCP config, then call search_prompts. Paid Pro held; free permanent."
+   },
+   "checks": [
+    {
+     "id": "wp-site",
+     "type": "GET",
+     "expect": "200",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://wantprompt.com/",
+     "expect_status": 200
+    },
+    {
+     "id": "wp-health",
+     "type": "GET",
+     "expect": "ok=true tools_total=56 prompts=120",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://relay.wantprompt.com/mcp/health",
+     "expect_status": 200,
+     "expect_json": {
+      "$.ok": true,
+      "$.tools_total": 56,
+      "$.prompts": 120,
+      "$.server.name": "wantprompt"
+     },
+     "expect_contains": [
+      "search_prompts",
+      "model_migration_scan"
+     ]
+    },
+    {
+     "id": "wp-init",
+     "type": "POST",
+     "expect": "serverInfo.name=wantprompt",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://relay.wantprompt.com/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+       "protocolVersion": "2025-03-26",
+       "capabilities": {},
+       "clientInfo": {
+        "name": "external-test",
+        "version": "2"
+       }
+      }
+     },
+     "expect_status": 200,
+     "expect_json": {
+      "$.result.serverInfo.name": "wantprompt",
+      "$.result.serverInfo.version": "1.19.0"
+     }
+    },
+    {
+     "id": "wp-tools",
+     "type": "POST",
+     "expect": "56 tools incl search_prompts, model_migration_scan",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://relay.wantprompt.com/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/list",
+      "params": {}
+     },
+     "expect_status": 200,
+     "expect_contains": [
+      "search_prompts",
+      "model_migration_scan",
+      "ci_gate_prompt"
+     ]
+    },
+    {
+     "id": "wp-search",
+     "type": "POST",
+     "expect": "results include Code Reviewer",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://relay.wantprompt.com/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+       "name": "search_prompts",
+       "arguments": {
+        "query": "code review"
+       }
+      }
+     },
+     "expect_status": 200,
+     "expect_contains": [
+      "Code Review"
+     ]
+    },
+    {
+     "id": "wp-negative-nonsense",
+     "type": "POST",
+     "expect": "NEGATIVE: count=0 results=[] not error",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://relay.wantprompt.com/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+       "name": "search_prompts",
+       "arguments": {
+        "query": "zxqwvkj nonsenseqqq"
+       }
+      }
+     },
+     "expect_status": 200,
+     "expect_json": {
+      "$.result.structuredContent.count": 0,
+      "$.result.structuredContent.results": []
+     },
+     "negative": true
+    },
+    {
+     "id": "wp-negative-get",
+     "type": "GET",
+     "expect": "NEGATIVE: GET on POST MCP endpoint = 405 expected",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://relay.wantprompt.com/mcp",
+     "expect_status": 405,
+     "negative": true
+    }
+   ]
+  },
+  {
+   "name": "DotShip",
+   "taxonomy": "core-five",
+   "version": "2.1.0",
+   "commit_sha": "6560f43e4497936640efba564931d1e49238e24b",
+   "deployed_at": "2026-12-30T17:51:35Z",
+   "role": "Free builder namespace + registry + hosted MCP (20 tools). 45 claims, 0 external owners \u2014 seed is not adoption. Paid held.",
+   "next_action": {
+    "label": "Install DotShip MCP + claim a name (humans only; read-only testers must NOT claim test names)",
+    "claude_code_or_desktop": {
+     "mcpServers": {
+      "dotship": {
+       "type": "http",
+       "url": "https://dotship-mcp.vercel.app/api/mcp"
+      }
+     }
+    },
+    "cursor": {
+     "mcpServers": {
+      "dotship": {
+       "url": "https://dotship-mcp.vercel.app/api/mcp"
+      }
+     }
+    },
+    "claim_url": "https://jarrenmopar-star.github.io/dotship/claim.html",
+    "note": "Free claim, human review. Paid held; free permanent."
+   },
+   "checks": [
+    {
+     "id": "ds-health-mirror",
+     "type": "GET",
+     "expect": "static snapshot ok=true tools_total=20 (labelled static, not live probe)",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/mcp-health.json",
+     "expect_status": 200,
+     "expect_json": {
+      "$.ok": true,
+      "$.service": "dotship",
+      "$.tools_total": 20
+     },
+     "expect_contains": [
+      "check_name",
+      "resolve_name",
+      "device_action",
+      "verify_bundle"
+     ]
+    },
+    {
+     "id": "ds-site",
+     "type": "GET",
+     "expect": "200",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/",
+     "expect_status": 200,
+     "expect_contains": [
+      "20 tools"
+     ]
+    },
+    {
+     "id": "ds-registry",
+     "type": "GET",
+     "expect": "registry JSON, 0 external owners, seed is not adoption",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/registry.json",
+     "expect_status": 200
+    },
+    {
+     "id": "ds-init",
+     "type": "POST",
+     "expect": "serverInfo.name=dotship version=2.1.0",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://dotship-mcp.vercel.app/api/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "initialize",
+      "params": {
+       "protocolVersion": "2025-03-26",
+       "capabilities": {},
+       "clientInfo": {
+        "name": "external-test",
+        "version": "2"
+       }
+      }
+     },
+     "expect_status": 200,
+     "expect_json": {
+      "$.result.serverInfo.name": "dotship",
+      "$.result.serverInfo.version": "2.1.0"
+     }
+    },
+    {
+     "id": "ds-tools",
+     "type": "POST",
+     "expect": "20 tools incl check_name resolve_name device_action verify_bundle",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://dotship-mcp.vercel.app/api/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/list",
+      "params": {}
+     },
+     "expect_status": 200,
+     "expect_contains": [
+      "check_name",
+      "resolve_name",
+      "device_action",
+      "verify_bundle",
+      "registry_audit"
+     ]
+    },
+    {
+     "id": "ds-resolve",
+     "type": "POST",
+     "expect": "resolved=true handle=@dotship",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://dotship-mcp.vercel.app/api/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+       "name": "resolve_name",
+       "arguments": {
+        "name": "dotship"
+       }
+      }
+     },
+     "expect_status": 200,
+     "expect_json": {
+      "$.result.structuredContent.resolved": true,
+      "$.result.structuredContent.handle": "@dotship"
+     }
+    },
+    {
+     "id": "ds-negative-resolve",
+     "type": "POST",
+     "expect": "NEGATIVE: resolved=false",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://dotship-mcp.vercel.app/api/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+       "name": "resolve_name",
+       "arguments": {
+        "name": "nonexistent-probe-zzqq123"
+       }
+      }
+     },
+     "expect_status": 200,
+     "expect_json": {
+      "$.result.structuredContent.resolved": false
+     },
+     "negative": true
+    },
+    {
+     "id": "ds-check",
+     "type": "POST",
+     "expect": "available=true read-only, do NOT claim",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://dotship-mcp.vercel.app/api/mcp",
+     "headers": {
+      "Content-Type": "application/json",
+      "Accept": "application/json, text/event-stream"
+     },
+     "body": {
+      "jsonrpc": "2.0",
+      "id": 1,
+      "method": "tools/call",
+      "params": {
+       "name": "check_name",
+       "arguments": {
+        "name": "testprobe123"
+       }
+      }
+     },
+     "expect_status": 200,
+     "expect_contains": [
+      "available"
+     ]
+    },
+    {
+     "id": "ds-negative-get",
+     "type": "GET",
+     "expect": "NEGATIVE: GET on POST MCP endpoint = 404 expected",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://dotship-mcp.vercel.app/api/mcp",
+     "expect_status": 404,
+     "negative": true
+    }
+   ]
+  },
+  {
+   "name": "FrancoBase",
+   "taxonomy": "core-five",
+   "version": "1.7.0",
+   "commit_sha": null,
+   "deployed_at": null,
+   "role": "MIT self-host backend (auth/rest/realtime/storage), hosted demo. Paid held.",
+   "next_action": {
+    "label": "Self-host FrancoBase (MIT)",
+    "command": "git clone https://github.com/jarrenmopar-star/francobase && cd francobase",
+    "note": "Free permanent; paid held."
+   },
+   "checks": [
+    {
+     "id": "fb-health",
+     "type": "GET",
+     "expect": "ok=true service=francobase-core version=1.7.0; cold start retry once, 60s timeout this check only",
+     "timeout_ms": 60000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://francobase-render.onrender.com/health",
+     "expect_status": 200,
+     "expect_json": {
+      "$.ok": true,
+      "$.service": "francobase-core",
+      "$.version": "1.7.0"
+     }
+    },
+    {
+     "id": "fb-capabilities",
+     "type": "GET",
+     "expect": "ok=true capabilities",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://francobase-render.onrender.com/utility/capabilities",
+     "expect_status": 200,
+     "expect_contains": [
+      "ok"
+     ]
+    },
+    {
+     "id": "fb-openapi",
+     "type": "GET",
+     "expect": "OpenAPI document",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://francobase-render.onrender.com/utility/openapi.json",
+     "expect_status": 200,
+     "expect_contains": [
+      "openapi"
+     ]
+    },
+    {
+     "id": "fb-repo",
+     "type": "GET",
+     "expect": "repo MIT",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://github.com/jarrenmopar-star/francobase",
+     "expect_status": 200
+    }
+   ]
+  },
+  {
+   "name": "ProofShip",
+   "taxonomy": "core-five",
+   "version": "0.3.0-local / public repo",
+   "commit_sha": null,
+   "deployed_at": null,
+   "role": "Proof-gated coding agent CLI (local, BYOK/free models, signed attestations). Paid held.",
+   "next_action": {
+    "label": "Clone and test ProofShip",
+    "command": "git clone https://github.com/jarrenmopar-star/proofship && cd proofship && npm test",
+    "note": "Free permanent; paid held."
+   },
+   "checks": [
+    {
+     "id": "ps-site",
+     "type": "GET",
+     "expect": "200",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/proofship/",
+     "expect_status": 200
+    },
+    {
+     "id": "ps-agent",
+     "type": "GET",
+     "expect": "agent.json",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/proofship/agent.json",
+     "expect_status": 200
+    },
+    {
+     "id": "ps-llms",
+     "type": "GET",
+     "expect": "llms.txt",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/proofship/llms.txt",
+     "expect_status": 200
+    },
+    {
+     "id": "ps-local",
+     "type": "LOCAL",
+     "expect": "tests pass exit 0",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "command": "git clone https://github.com/jarrenmopar-star/proofship && cd proofship && npm test",
+     "expect_exit": 0
+    }
+   ]
+  },
+  {
+   "name": "HomeRelay",
+   "taxonomy": "core-five",
+   "version": "demo 64/64 tests",
+   "commit_sha": "0684367ae94e49651a756d293092cd3f7a2e47b1",
+   "deployed_at": "2026-12-30T17:49:48Z",
+   "role": "Local approval broker, local-pattern-only (not hosted): read auto-approves, state needs distinct approver, replay denied. Fake devices only. Paid held.",
+   "next_action": {
+    "label": "Download + run HomeRelay demo (one file)",
+    "command": "curl -O https://jarrenmopar-star.github.io/dotship/homerelay/homerelay-demo.sh && sh homerelay-demo.sh",
+    "sha256": "6cf61695b6cb5bd5bd950fc85efd3a3783db07abbfa1c4ccce36d184f749c7b4",
+    "note": "Fake devices only. Free permanent; paid held."
+   },
+   "checks": [
+    {
+     "id": "hr-page",
+     "type": "GET",
+     "expect": "demo page, simulator denies self-approve/replay",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/homerelay/",
+     "expect_status": 200,
+     "expect_contains": [
+      "homerelay-demo.sh",
+      "6cf61695b6cb5bd5bd950fc85efd3a3783db07abbfa1c4ccce36d184f749c7b4"
+     ]
+    },
+    {
+     "id": "hr-registry",
+     "type": "GET",
+     "expect": "project_status local-pattern-only",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/registry/homerelay.json",
+     "expect_status": 200,
+     "expect_json": {
+      "$.project_status": "local-pattern-only"
+     }
+    },
+    {
+     "id": "hr-local",
+     "type": "LOCAL",
+     "expect": "19x DEMO OK then DEMO PASS exit 0; negatives inside: self-approve denied, replay denied, allowlist denies out-of-range",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "command": "curl -O https://jarrenmopar-star.github.io/dotship/homerelay/homerelay-demo.sh && sh homerelay-demo.sh",
+     "expect_exit": 0,
+     "expect_contains": [
+      "DEMO OK: self-approve denied",
+      "DEMO OK: replay denied",
+      "DEMO OK: allowlist denies out-of-range temperature",
+      "DEMO PASS"
+     ],
+     "sha256": "6cf61695b6cb5bd5bd950fc85efd3a3783db07abbfa1c4ccce36d184f749c7b4"
+    }
+   ]
+  },
+  {
+   "name": "StackBridge",
+   "taxonomy": "layer-6",
+   "version": "1.0",
+   "commit_sha": null,
+   "deployed_at": null,
+   "role": "Layer 6: shared contract + registry + audit across the core five. Taxonomy: core five + StackBridge (layer 6) + FrancoBuilder (demo) = 7 flagships total. Paid held.",
+   "next_action": {
+    "label": "See free tiers + held paid plan",
+    "url": "https://jarrenmopar-star.github.io/dotship/stackbridge/money.html",
+    "note": "Permanent free tier on core five + StackBridge; paid = upgrade/service, held. FrancoBuilder demo free."
+   },
+   "checks": [
+    {
+     "id": "sb-page",
+     "type": "GET",
+     "expect": "200 taxonomy explained",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/stackbridge/",
+     "expect_status": 200,
+     "expect_contains": [
+      "20 tools"
+     ]
+    },
+    {
+     "id": "sb-registry",
+     "type": "GET",
+     "expect": "registry JSON core systems",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/stackbridge/registry.json",
+     "expect_status": 200,
+     "expect_contains": [
+      "dotship",
+      "mcp-20-tools"
+     ]
+    },
+    {
+     "id": "sb-money",
+     "type": "GET",
+     "expect": "free permanent, paid held",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/stackbridge/money.html",
+     "expect_status": 200
+    }
+   ]
+  },
+  {
+   "name": "FrancoBuilder",
+   "taxonomy": "demo",
+   "version": "v3 brief gate, 30/30 tests",
+   "commit_sha": "0684367ae94e49651a756d293092cd3f7a2e47b1",
+   "deployed_at": "2026-12-30T17:49:48Z",
+   "role": "Compounding evolutionary builder; public surface is sealed-brief gate (demo). Paid held.",
+   "next_action": {
+    "label": "Download + run FrancoBuilder checker (one file)",
+    "command": "curl -O https://jarrenmopar-star.github.io/dotship/francobuilder/francobuilder-check.sh && sh francobuilder-check.sh",
+    "sha256": "c8c04609ec5530df134453d1e2aa05d29fd18d4ae0498f4b4284e8cfdb69fa7a",
+    "note": "Free permanent; paid held."
+   },
+   "checks": [
+    {
+     "id": "fbd-page",
+     "type": "GET",
+     "expect": "demo sample ok=true bad fails",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "url": "https://jarrenmopar-star.github.io/dotship/francobuilder/",
+     "expect_status": 200,
+     "expect_contains": [
+      "francobuilder-check.sh",
+      "c8c04609ec5530df134453d1e2aa05d29fd18d4ae0498f4b4284e8cfdb69fa7a"
+     ]
+    },
+    {
+     "id": "fbd-local",
+     "type": "LOCAL",
+     "expect": "ok=true deliverables=[slugify.py] exit 0",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "command": "curl -O https://jarrenmopar-star.github.io/dotship/francobuilder/francobuilder-check.sh && sh francobuilder-check.sh",
+     "expect_exit": 0,
+     "expect_contains": [
+      "\"ok\": true",
+      "slugify.py"
+     ],
+     "sha256": "c8c04609ec5530df134453d1e2aa05d29fd18d4ae0498f4b4284e8cfdb69fa7a"
+    },
+    {
+     "id": "fbd-negative",
+     "type": "LOCAL",
+     "expect": "NEGATIVE: bad brief ok=false, ../x.py escaping + TODO placeholder rejected, exit 1",
+     "timeout_ms": 15000,
+     "retry": 1,
+     "last_verified_utc": "2026-12-30T18:25:22Z",
+     "command": "printf '# Objective\\nTODO x\\n## Deliverables\\n- `../x.py`\\n## Acceptance\\n- test command: `true`\\n' > /tmp/bad-brief.md && python3 francobuilder-check/brief_check.py /tmp/bad-brief.md",
+     "expect_exit": 1,
+     "expect_contains": [
+      "\"ok\": false",
+      "deliverable path escapes repo: ../x.py",
+      "placeholder text present"
+     ],
+     "negative": true
+    }
+   ]
+  }
+ ]
+}

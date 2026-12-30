@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>DotShip connectivity — how agents discover, resolve, verify, connect, act</title>
-<meta name="description" content="DotShip agent connectivity: A2A v1.0 agent card, MCP 2026-07-28 stateless server (16 tools), llms.txt, ANS-aligned names, OAuth 2.1 plan, per-client configs for Claude, Cursor, VS Code, Windsurf, Cline, Codex, Gemini CLI.">
+<meta name="description" content="DotShip agent connectivity: A2A v1.0 agent card, MCP 2026-07-28 stateless server (20 tools), llms.txt, ANS-aligned names, OAuth 2.1 plan, per-client configs for Claude, Cursor, VS Code, Windsurf, Cline, Codex, Gemini CLI.">
 <style>body{margin:0;font-family:system-ui,sans-serif;background:#070b18;color:#eef1ff;line-height:1.6}.wrap{max-width:960px;margin:0 auto;padding:40px 18px}
 .card{background:#111936;border:1px solid #26305a;border-radius:16px;padding:24px;margin:18px 0;overflow-x:auto}a{color:#5eead4}.mut{color:#9aa6cc}
 table{width:100%;border-collapse:collapse;min-width:640px}td,th{border-bottom:1px solid #26305a;padding:10px;text-align:left;vertical-align:top}
@@ -22,7 +22,7 @@ code,pre{background:#0b1230;border-radius:8px}pre{padding:14px;overflow-x:auto}c
 <div class="card"><h2>Standards audit (Dec 28, 2026)</h2>
 <table>
 <tr><th>Standard</th><th>Status</th><th>Detail</th></tr>
-<tr><td>MCP 2026-07-28 (stateless core)</td><td>Aligned</td><td>Server supports <code>server/discover</code>, no session required; <code>initialize</code> compat back to 2025-03-26. 16 tools with read-only annotations. Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.</td></tr>
+<tr><td>MCP 2026-07-28 (stateless core)</td><td>Aligned</td><td>Server supports <code>server/discover</code>, no session required; <code>initialize</code> compat back to 2025-03-26. 20 tools with read-only annotations. Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.</td></tr>
 <tr><td>A2A v1.0 agent card</td><td>Aligned</td><td><code>/.well-known/agent-card.json</code> in v1.0 shape (supportedInterfaces, capabilities, skills). Hosted A2A endpoint planned, not live — the card says so.</td></tr>
 <tr><td>ANS v2 (Agent Name Service, IETF draft)</td><td>Aligned, not registered</td><td>Every claim carries <code>ans://v1.0.0.{name}.dotship</code>. Real ANS registration needs our own domain + RA/ACME verification + transparency log — planned after traction.</td></tr>
 <tr><td>llms.txt</td><td>Live</td><td><a href="llms.txt">llms.txt</a> with tools, connectors, auth story.</td></tr>
