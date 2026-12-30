@@ -1,0 +1,48 @@
+name: Claim triage
+on:
+  issues:
+    types: [opened, edited]
+jobs:
+  triage:
+    if: contains(github.event.issue.labels.*.name, 'claim') || startsWith(github.event.issue.title, 'Claim @')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: claim-triage-${{ github.event.issue.number }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write issue body to file
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: printf '%s' "$ISSUE_BODY" > issue-body.txt
+      - name: Run triage (markdown)
+        id: triage
+        run: |
+          set +e
+          node bin/claim-triage.mjs --issue-body-file issue-body.txt --registry registry.json > comment.md
+          rc=$?
+          echo "rc=$rc" >> "$GITHUB_OUTPUT"
+          if [ "$rc" = "2" ]; then echo "triage tool error (exit 2)"; exit 2; fi
+          node bin/claim-triage.mjs --issue-body-file issue-body.txt --registry registry.json --json > verdict.json
+          exit 0
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: gh issue comment "$ISSUE_NUMBER" --body-file comment.md
+      - name: Ensure labels and apply verdict
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          gh label create claim-valid --force || true
+          gh label create claim-invalid --force || true
+          if grep -q '"valid":true' verdict.json; then
+            gh issue edit "$ISSUE_NUMBER" --add-label claim-valid --remove-label claim-invalid || true
+          else
+            gh issue edit "$ISSUE_NUMBER" --add-label claim-invalid --remove-label claim-valid || true
+          fi
