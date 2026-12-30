@@ -15,7 +15,150 @@ function checkName(reg, raw) {
   if (reg.claims.some(c => c.name === name)) return { name, available: false, reason: "Already claimed." };
   return { name, available: true, handle: "@" + name, reason: "Available to claim." };
 }
-const str=(description,extra={})=>({type:"string",description,...extra}); const tool=(name,description,properties={},required=[])=>({name,description,inputSchema:{type:"object",properties,required,additionalProperties:false},annotations:{readOnlyHint:name!=="device_action",destructiveHint:false,openWorldHint:false}}); const NAME={pattern:"^[a-z][a-z0-9-]{2,29}",minLength:3,maxLength:30}; const TOOLS=[tool("check_name","Check whether a DotShip builder name is valid, reserved, already claimed, or available to claim.",{name:str("Builder name to check for availability: 3-30 chars, lowercase letters, numbers, single hyphens.",NAME)},["name"]),tool("suggest_names","Suggest available DotShip builder names derived from a keyword, with availability checked for each.",{keyword:str("Seed keyword to derive name suggestions from, e.g. atlas or forge.",{minLength:1,maxLength:16})},["keyword"]),tool("score_name","Score a DotShip builder name for length, readability, memorability, and brandability.",{name:str("Builder name to score, whether or not it is claimed yet.",NAME)},["name"]),tool("list_templates","List DotShip site templates (id, title, blurb) that a claimed name can ship with. Takes no arguments."),tool("get_template","Get one DotShip template by id, including its sections and claim next steps.",{id:str("Template id from list_templates, e.g. builder-card.",{minLength:1})},["id"]),tool("list_registry","List claimed DotShip builder names in the public registry with template, trust, and capabilities. Takes no arguments."),tool("preview_claim","Preview the registry entry and site a claim would create, without claiming anything.",{name:str("Builder name to preview a claim for.",NAME),template:str("Template id the previewed claim would ship with.",{minLength:1}),owner:str("Optional owner handle shown on the previewed registry entry.")},["name","template"]),tool("validate_claim","Validate a proposed claim (name rules, availability, template exists) and return errors or the exact next step.",{name:str("Builder name the proposed claim would register.",NAME),template:str("Template id the proposed claim would use; must exist in list_templates.",{minLength:1})},["name","template"]),tool("list_connectors","List DotShip device/transport connectors (name, type, description) agents can attach to a claimed name. Takes no arguments."),tool("connector_config","Get setup instructions for one connector, with your MCP endpoint substituted into the snippet.",{connector:str("Connector name from list_connectors, case-insensitive.",{minLength:1}),endpoint:str("Optional MCP endpoint URL to embed in the config snippet.",{format:"uri"})},["connector"]),tool("list_devices","List devices registered to claimed DotShip names, with role, connector, and capabilities. Takes no arguments."),tool("device_status","Get status and capabilities of the device registered to a claimed DotShip name.",{name:str("Claimed builder name whose registered device to inspect.",NAME)},["name"]),tool("device_action","Request an allowlisted action on a claimed name device; read-only actions answer immediately, state-changing ones return pending-approval and never execute without human approval.",{name:str("Claimed builder name whose device should receive the action.",NAME),action:str("Allowlisted device action to request.",{enum:["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"]})},["name","action"]),tool("resolve_name","Resolve a DotShip builder name to its registry entry, handle, capabilities, and resolve URL.",{name:str("Builder name to resolve against the registry.",NAME)},["name"]),tool("verify_name","Check whether a claimed DotShip name is verified-owner trust, and when it was last checked.",{name:str("Claimed builder name whose verification trust to check.",NAME)},["name"]),tool("search_capability","Search claimed DotShip names whose capabilities contain a capability keyword.",{capability:str("Capability keyword to search for, e.g. mcp, video, or storage.",{minLength:1})},["capability"]) ];
+const S=(p,r=[])=>({type:"object",properties:p,required:r,additionalProperties:false});
+const str=d=>({type:"string",description:d});
+const TOOLS=[
+{name:"check_name",description:"Check whether a DotShip namespace name is available to claim. Use before preview_claim.",inputSchema:S({name:str("3-30 chars, lowercase, starts with letter")},["name"])},
+{name:"suggest_names",description:"Suggest available DotShip names derived from a keyword.",inputSchema:S({keyword:str("seed word")},["keyword"])},
+{name:"score_name",description:"Score a candidate name 0-100 for length, clarity, claimability.",inputSchema:S({name:str("candidate name")},["name"])},
+{name:"list_templates",description:"List site templates a claim can generate, with ids.",inputSchema:S({})},
+{name:"get_template",description:"Get one template by id with generated-site outline.",inputSchema:S({id:str("template id from list_templates")},["id"])},
+{name:"list_registry",description:"List reserved and claimed DotShip names (45 claims, 0 external).",inputSchema:S({})},
+{name:"preview_claim",description:"Preview a claim and exact claim file. Does not register name.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label")},["name","template"])},
+{name:"validate_claim",description:"Validate a claim object before submitting via form/PR.",inputSchema:S({name:str("name"),template:str("template id"),owner:str("owner label")},["name","template"])},
+{name:"list_connectors",description:"List 27 connector targets DotShip generates configs for.",inputSchema:S({})},
+{name:"connector_config",description:"Generate connection config snippet for a named connector.",inputSchema:S({connector:str("connector name"),endpoint:str("MCP endpoint URL")},["connector"])},
+{name:"list_devices",description:"List registered devices, public names/capabilities only.",inputSchema:S({})},
+{name:"device_status",description:"Registration status for one device. Read-only, not live claim.",inputSchema:S({name:str("device name")},["name"])},
+{name:"device_action",description:"Request device action. State-changing return pending-approval, never execute.",inputSchema:S({name:str("device name"),action:{type:"string",enum:["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"]}},["name","action"])},
+{name:"resolve_name",description:"Resolve a DotShip name to tenant record: template, capabilities, trust, url.",inputSchema:S({name:str("claimed name without @")},["name"])},
+{name:"verify_name",description:"Verify a name trust label and last-checked date.",inputSchema:S({name:str("claimed name")},["name"])},
+{name:"search_capability",description:"Search registry tenants by capability tag.",inputSchema:S({capability:str("capability tag")},["capability"])},
+{name:"claim_bundle",description:"Generate complete deploy-ready tenant bundle for an available name: claim file, index.html, .well-known/agent.json, llms.txt, manifest + sha256 digest. Fail-closed on taken/reserved, bad template, private/non-https URL, secret-like content. Registers/charges nothing.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label <=80"),desc:str("description <=280"),capabilities:{type:"array",items:{type:"string"}},url:str("https URL, no credentials/private host")},["name","template"])},
+{name:"verify_bundle",description:"Verify a claim_bundle before submitting/deploying: exact 4 paths, claim/agent/html/llms consistency, name still available, pending-review only, no script/secret/private content, sha256 digest match. Fail-closed, registers nothing.",inputSchema:S({files:{type:"array",items:{type:"object",properties:{path:str("bundle file path"),content:str("file content")},required:["path","content"]}},digest:str("sha256 hex from claim_bundle")},["files"])},
+{name:"registry_audit",description:"Audit public registry: duplicates, reserved overlap, counts drift, template refs, https-only, private-IP/secret scan, stale checks, canonical sha256 digest.",inputSchema:S({})}
+].map(t=>({...t,annotations:{readOnlyHint:t.name!=="device_action",destructiveHint:false,openWorldHint:false}}));
+
+// claim_bundle: available name -> complete deploy-ready tenant package, fail-closed.
+const escHtml=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function buildBundle(check, reg, a={}){
+  const fail=reason=>({ available:false, name:check.name, reason, bundle:null });
+  if(!check.available) return fail(check.reason);
+  const t=(reg.templates||[]).find(x=>x.id===a.template);
+  if(!t) return fail("Unknown template. Use one of: "+(reg.templates||[]).map(x=>x.id).join(", "));
+  const owner=String(a.owner||"").trim(), desc=String(a.desc||"").trim();
+  if(owner.length>80) return fail("owner over 80 chars");
+  if(desc.length>280) return fail("desc over 280 chars");
+  const caps=a.capabilities===undefined?[]:a.capabilities;
+  if(!Array.isArray(caps)||caps.length>8||caps.some(c=>typeof c!=="string"||!/^[a-z][a-z0-9-]{1,30}$/.test(c))||new Set(caps).size!==caps.length)
+    return fail("capabilities: up to 8 unique tags, lowercase letters/numbers/hyphens");
+  let url=null;
+  if(a.url!==undefined&&a.url!==""){ try{ const u=new URL(String(a.url));
+    if(u.protocol!=="https:"||u.username||u.password) return fail("url must be https with no credentials");
+    if(/^(localhost|.*\.local)$/i.test(u.hostname)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) return fail("url host is private/local");
+    url=u.toString(); }catch{ return fail("url is not a valid URL"); } }
+  const blob=owner+" "+desc+" "+caps.join(" ")+" "+(url||"");
+  if(/BEGIN [A-Z ]*PRIVATE KEY|(?:api[_-]?key|password|secret|token)\s*[:=]\s*\S{8,}/i.test(blob)) return fail("secret-like content refused");
+  const n=check.name, handle="@"+n;
+  const claim={ name:n, template:t.id, owner, status:"pending-review", desc:desc||t.desc, capabilities:caps, ...(url?{url}:{}) };
+  const agent={ name:handle, template:t.id, description:claim.desc, capabilities:caps, ...(url?{url}:{}), dotship:{ handle, status:"pending-review", registry:"https://jarrenmopar-star.github.io/dotship/registry.json" } };
+  const html="<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>"+escHtml(handle)+" — DotShip</title><meta name=\"description\" content=\""+escHtml(claim.desc)+"\"></head><body><main><h1>"+escHtml(handle)+"</h1><p>"+escHtml(claim.desc)+"</p>"+(owner?"<p>By "+escHtml(owner)+"</p>":"")+(caps.length?"<p>Capabilities: "+escHtml(caps.join(", "))+"</p>":"")+(url?"<p><a href=\""+escHtml(url)+"\">Visit</a></p>":"")+"<footer>Claimed via <a href=\"https://jarrenmopar-star.github.io/dotship/\">DotShip</a> — human page + agent layer, one name.</footer></main></body></html>\n";
+  const llms="# "+handle+"\n\n> "+claim.desc+"\n\n- Template: "+t.id+"\n"+(caps.length?"- Capabilities: "+caps.join(", ")+"\n":"")+(url?"- URL: "+url+"\n":"")+"- DotShip registry: https://jarrenmopar-star.github.io/dotship/registry.json\n- Status: pending-review (not registered until human approval)\n";
+  const files=[
+    { path:"registry/"+n+".json", content:JSON.stringify(claim,null,2)+"\n" },
+    { path:"site/@"+n+"/index.html", content:html },
+    { path:"site/@"+n+"/.well-known/agent.json", content:JSON.stringify(agent,null,2)+"\n" },
+    { path:"site/@"+n+"/llms.txt", content:llms }
+  ];
+  return { available:true, name:n, handle, template:t.id, bundle:{ files, manifest:files.map(f=>({path:f.path,bytes:new TextEncoder().encode(f.content).length})) },
+    next:"Submit registry/"+n+".json for human review; deploy site/@"+n+"/ as-is. Nothing is registered or charged by this call." };
+}
+
+// registry_audit: integrity + privacy gate over the public registry.
+function canon(v){ if(Array.isArray(v)) return v.map(canon); if(v&&typeof v==="object"){ const o={}; for(const k of Object.keys(v).sort()) o[k]=canon(v[k]); return o; } return v; }
+function auditRegistry(reg, digest){
+  const errors=[], warnings=[];
+  const claims=reg.claims||[], reserved=reg.reserved||[], templates=(reg.templates||[]).map(t=>t.id);
+  const seen=new Map();
+  for(const c of claims){ if(seen.has(c.name)) errors.push("duplicate claim: "+c.name); seen.set(c.name,c);
+    if(!NAME_RE.test(c.name||"")) errors.push("invalid claim name: "+c.name);
+    if(c.template && !templates.includes(c.template)) errors.push("unknown template for "+c.name+": "+c.template);
+    if(c.url && !String(c.url).startsWith("https://")) errors.push("non-https url for "+c.name);
+    if(reserved.includes(c.name) && c.status!=="founder") errors.push("reserved name claimed by non-founder: "+c.name);
+    const caps=c.capabilities||[]; if(new Set(caps).size!==caps.length) warnings.push("duplicate capabilities: "+c.name);
+    const age=c.last_checked ? (Date.now()-Date.parse(c.last_checked))/864e5 : Infinity;
+    if(!(age<=45)) warnings.push("stale last_checked ("+(c.last_checked||"missing")+"): "+c.name);
+  }
+  if(new Set(reserved).size!==reserved.length) errors.push("duplicate reserved names");
+  if(reg.counts && reg.counts.records!==claims.length) errors.push("counts.records drift: "+reg.counts.records+" != "+claims.length);
+  if(reg.counts && reg.counts.external!==claims.filter(c=>!["founder","seed","registered"].includes(c.status)).length) errors.push("counts.external drift");
+  if(reg.connectors_count!==undefined && reg.connectors_count!==(reg.connectors||[]).length) errors.push("connectors_count drift");
+  for(const d of reg.devices||[]){ if(d.handle!==d.name+".dotship") warnings.push("device handle mismatch: "+d.name); }
+  const blob=JSON.stringify(reg);
+  const leaks=[[/\b(?:10\.\d+|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d+\.\d+\b/,"private/CGNAT IP"],[/\blocalhost\b|\.local\b/i,"local hostname"],[/BEGIN [A-Z ]*PRIVATE KEY/,"private key"],[/(?:api[_-]?key|password|secret|token)\s*[:=]\s*["'][^"']{8,}["']/i,"secret assignment"]];
+  for(const [re,label] of leaks) if(re.test(blob)) errors.push("privacy leak: "+label);
+  return { ok: errors.length===0, errors, warnings, digest, counts:{claims:claims.length,reserved:reserved.length,templates:templates.length,connectors:(reg.connectors||[]).length,devices:(reg.devices||[]).length}, updated:reg.updated||null };
+}
+
+// verify_bundle: re-check a claim_bundle before submit/deploy. Fail-closed, never throws.
+function verifyBundle(files, digest, reg, check){
+  const errors=[]; let name=null;
+  const bad=m=>errors.push(m);
+  if(!Array.isArray(files)||files.length!==4) return {valid:false,errors:["exactly 4 files required"],name:null,digest_matches:null};
+  let total=0; const byPath=new Map();
+  for(const f of files){
+    if(!f||typeof f!=="object"||Array.isArray(f)||Object.keys(f).sort().join(",")!=="content,path"||typeof f.path!=="string"||typeof f.content!=="string"){ bad("each file must be {path,content} strings only"); continue; }
+    if(byPath.has(f.path)) bad("duplicate path: "+f.path);
+    byPath.set(f.path,f.content); total+=f.content.length;
+  }
+  if(total>32768) bad("bundle over 32768 chars");
+  const claimPath=[...byPath.keys()].find(p=>/^registry\/[a-z0-9-]+\.json$/.test(p));
+  if(claimPath) name=claimPath.slice(9,-5);
+  if(!name||!/^[a-z][a-z0-9-]{2,29}$/.test(name)||name.includes("--")||name.endsWith("-")) bad("invalid claim name in registry path");
+  if(digest!==undefined&&digest!==null&&(typeof digest!=="string"||!/^[0-9a-f]{64}$/.test(digest))) bad("digest must be 64 lowercase hex");
+  if(errors.length||!name) return {valid:false,errors,name,digest_matches:null};
+  const expected=["registry/"+name+".json","site/@"+name+"/index.html","site/@"+name+"/.well-known/agent.json","site/@"+name+"/llms.txt"];
+  for(const p of expected) if(!byPath.has(p)) bad("missing "+p);
+  for(const p of byPath.keys()) if(!expected.includes(p)) bad("unexpected path: "+p);
+  if(!check||check.name!==name||!check.available) bad("name no longer available: "+((check&&check.reason)||"unknown"));
+  let claim=null, agent=null;
+  try{ claim=JSON.parse(byPath.get(expected[0])||""); }catch{ bad("claim file is not valid JSON"); }
+  try{ agent=JSON.parse(byPath.get(expected[2])||""); }catch{ bad("agent.json is not valid JSON"); }
+  if(claim&&typeof claim==="object"&&!Array.isArray(claim)){
+    const allowed=["name","template","owner","status","desc","capabilities","url"];
+    for(const k of Object.keys(claim)) if(!allowed.includes(k)) bad("unexpected claim key: "+k);
+    if(claim.name!==name) bad("claim name mismatch");
+    if(claim.status!=="pending-review") bad("claim status must be pending-review");
+    if(!(reg.templates||[]).some(t=>t.id===claim.template)) bad("unknown template: "+claim.template);
+    if(typeof claim.owner!=="string"||claim.owner.length>80) bad("owner must be string <=80");
+    if(typeof claim.desc!=="string"||!claim.desc||claim.desc.length>280) bad("desc must be 1-280 chars");
+    const caps=claim.capabilities;
+    if(!Array.isArray(caps)||caps.length>8||caps.some(c=>typeof c!=="string"||!/^[a-z][a-z0-9-]{1,30}$/.test(c))||new Set(caps).size!==caps.length) bad("capabilities invalid");
+    if(claim.url!==undefined){ try{ const u=new URL(String(claim.url));
+      if(u.protocol!=="https:"||u.username||u.password) bad("url must be https, no credentials");
+      if(/^(localhost|.*\.local)$/i.test(u.hostname)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) bad("url host private/local");
+    }catch{ bad("url invalid"); } }
+  } else if(claim!==null) bad("claim must be an object");
+  if(agent&&claim&&typeof agent==="object"&&!Array.isArray(agent)){
+    if(agent.name!=="@"+name) bad("agent name mismatch");
+    if(agent.template!==claim.template) bad("agent template mismatch");
+    if(agent.description!==claim.desc) bad("agent description mismatch");
+    if(JSON.stringify(agent.capabilities)!==JSON.stringify(claim.capabilities)) bad("agent capabilities mismatch");
+    if((agent.url||null)!==(claim.url||null)) bad("agent url mismatch");
+    if(!agent.dotship||agent.dotship.handle!=="@"+name||agent.dotship.status!=="pending-review") bad("agent dotship handle/status mismatch");
+  } else if(agent!==null) bad("agent.json must be an object");
+  const html=byPath.get(expected[1])||"", llms=byPath.get(expected[3])||"";
+  if(!html.includes("@"+name)) bad("index.html missing handle");
+  if(/<script|javascript\s*:/i.test(html)) bad("index.html contains script/javascript: URL");
+  if(claim&&typeof claim.desc==="string"&&/[<>&]/.test(claim.desc)&&html.includes(claim.desc)) bad("index.html desc not escaped");
+  if(!llms.includes("@"+name)||!llms.includes("pending-review")) bad("llms.txt missing handle/pending-review");
+  const blob=[...byPath.values()].join("\n");
+  if(/BEGIN [A-Z ]*PRIVATE KEY|(?:api[_-]?key|password|secret|token)\s*[:=]\s*\S{8,}/i.test(blob)) bad("secret-like content");
+  if(/\b(?:10\.\d+|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d+\.\d+\b|\blocalhost\b|\.local\b/i.test(blob)) bad("private/local address in bundle");
+  return {valid:errors.length===0,errors,name,digest_matches:null};
+}
+
+async function digestOf(reg){ const b=await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(canon(reg)))); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
 async function callTool(reg, name, a = {}) {
   switch (name) {
     case "check_name": return checkName(reg, a.name);
@@ -55,6 +198,9 @@ async function callTool(reg, name, a = {}) {
     case "search_capability": { const q = String(a.capability || "").toLowerCase();
       return { capability: q, matches: reg.claims.filter(c => (c.capabilities || []).some(x => x.includes(q)))
         .map(c => ({ handle: "@" + c.name, template: c.template, trust: c.trust })) }; }
+    case "claim_bundle": { const r=buildBundle(checkName(reg,a.name), reg, a); if(r.bundle) r.bundle.digest=await digestOf(r.bundle.files); return r; }
+    case "verify_bundle": { const files=a.files; const cp=Array.isArray(files)?files.find(f=>f&&typeof f.path==="string"&&/^registry\/[a-z0-9-]+\.json$/.test(f.path)):null; const r=verifyBundle(files,a.digest,reg,checkName(reg,cp?cp.path.slice(9,-5):"")); if(a.digest&&/^[0-9a-f]{64}$/.test(a.digest)&&Array.isArray(files)){ r.digest_matches=await digestOf(files)===a.digest; if(!r.digest_matches){r.valid=false;r.errors.push("digest mismatch");} } return r; }
+    case "registry_audit": return auditRegistry(reg, await digestOf(reg));
     default: throw new Error("Unknown tool: " + name);
   }
 }
