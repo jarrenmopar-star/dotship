@@ -1,6 +1,6 @@
 {
  "name": "DotShip",
- "version": "2.0.0",
+ "version": "2.1.0",
  "description": "One name for you, your agent, and your house \u2014 free builder namespace.",
  "url": "https://jarrenmopar-star.github.io/dotship/",
  "agentCard": "https://jarrenmopar-star.github.io/dotship/.well-known/agent-card.json",
@@ -34,7 +34,8 @@
    "search_capability",
    "registry_audit",
    "claim_bundle",
-   "verify_bundle"
+   "verify_bundle",
+   "claim_request"
   ],
   "hostedEndpoint": "https://dotship-mcp.vercel.app/api/mcp"
  },
