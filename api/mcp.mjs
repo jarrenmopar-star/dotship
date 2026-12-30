@@ -36,6 +36,7 @@ const TOOLS=[
 {name:"search_capability",description:"Search registry tenants by capability tag.",inputSchema:S({capability:str("capability tag")},["capability"])},
 {name:"claim_bundle",description:"Generate complete deploy-ready tenant bundle for an available name: claim file, index.html, .well-known/agent.json, llms.txt, manifest + sha256 digest. Fail-closed on taken/reserved, bad template, private/non-https URL, secret-like content. Registers/charges nothing.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label <=80"),desc:str("description <=280"),capabilities:{type:"array",items:{type:"string"}},url:str("https URL, no credentials/private host")},["name","template"])},
 {name:"verify_bundle",description:"Verify a claim_bundle before submitting/deploying: exact 4 paths, claim/agent/html/llms consistency, name still available, pending-review only, no script/secret/private content, sha256 digest match. Fail-closed, registers nothing.",inputSchema:S({files:{type:"array",items:{type:"object",properties:{path:str("bundle file path"),content:str("file content")},required:["path","content"]}},digest:str("sha256 hex from claim_bundle")},["files"])},
+{name:"claim_request",description:"Turn an available name into a ready-to-submit claim packet: prefilled GitHub issue URL, PR claim file + branch, ownership-proof snippet, bundle sha256. Same fail-closed gates as claim_bundle. Registers/charges nothing; human review decides.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label <=80"),desc:str("description <=280"),capabilities:{type:"array",items:{type:"string"}},url:str("https URL, no credentials/private host")},["name","template"])},
 {name:"registry_audit",description:"Audit public registry: duplicates, reserved overlap, counts drift, template refs, https-only, private-IP/secret scan, stale checks, canonical sha256 digest.",inputSchema:S({})}
 ].map(t=>({...t,annotations:{readOnlyHint:t.name!=="device_action",destructiveHint:false,openWorldHint:false}}));
 
@@ -53,7 +54,7 @@ function buildBundle(check, reg, a={}){
   if(!Array.isArray(caps)||caps.length>8||caps.some(c=>typeof c!=="string"||!/^[a-z][a-z0-9-]{1,30}$/.test(c))||new Set(caps).size!==caps.length)
     return fail("capabilities: up to 8 unique tags, lowercase letters/numbers/hyphens");
   let url=null;
-  if(a.url!==undefined&&a.url!==""){ try{ const u=new URL(String(a.url));
+  if(a.url!==undefined&&a.url!==""){ if(String(a.url).length>2048) return fail("url over 2048 chars"); try{ const u=new URL(String(a.url));
     if(u.protocol!=="https:"||u.username||u.password) return fail("url must be https with no credentials");
     if(/^(localhost|.*\.local)$/i.test(u.hostname)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) return fail("url host is private/local");
     url=u.toString(); }catch{ return fail("url is not a valid URL"); } }
@@ -72,6 +73,24 @@ function buildBundle(check, reg, a={}){
   ];
   return { available:true, name:n, handle, template:t.id, bundle:{ files, manifest:files.map(f=>({path:f.path,bytes:new TextEncoder().encode(f.content).length})) },
     next:"Submit registry/"+n+".json for human review; deploy site/@"+n+"/ as-is. Nothing is registered or charged by this call." };
+}
+
+// claim_request: bundle -> ready-to-submit packet (prefilled issue URL, PR file, ownership proof). Registers nothing.
+function buildClaimRequest(r, digest){
+  if(!r.bundle) return { available:false, name:r.name, reason:r.reason, submission:null };
+  const n=r.name, claimFile=r.bundle.files[0];
+  // Neutralize fence-breaks and @mentions inside the JSON shown in the issue body; \uXXXX stays valid JSON.
+  const safeJson=claimFile.content.replace(/`/g,"\\u0060").replace(/@/g,"\\u0040");
+  const body="DotShip claim request\n\n```json\n"+safeJson+"```\n\nBundle sha256: "+digest+"\nVerify before review: verify_bundle(files, digest) must pass.\nOwnership proof: add a link to https://jarrenmopar-star.github.io/dotship/tenant.html?name="+n+" on your URL, or reply from a matching account.\nStatus stays pending-review until human approval; nothing is registered by opening this issue.";
+  const issueUrl="https://github.com/jarrenmopar-star/dotship/issues/new?title="+encodeURIComponent("Claim @"+n)+"&body="+encodeURIComponent(body)+"&labels=claim";
+  if(issueUrl.length>7500) return { available:false, name:n, reason:"submission URL over 7500 chars; shorten url/desc", submission:null };
+  return { available:true, name:n, handle:"@"+n, template:r.template, status:"pending-review", bundle_digest:digest,
+    submission:{ issue_url:issueUrl, issue_title:"Claim @"+n, labels:["claim"],
+      pr:{ branch:"claim/"+n, path:claimFile.path, content:claimFile.content, commit_message:"Claim @"+n+" (pending-review)" },
+      ownership_proof:{ html:'<a href="https://jarrenmopar-star.github.io/dotship/tenant.html?name='+n+'" rel="me">DotShip @'+n+"</a>",
+        llms:"- DotShip: https://jarrenmopar-star.github.io/dotship/tenant.html?name="+n },
+      steps:["Open issue_url and submit (GitHub account required), or open a PR adding pr.path on pr.branch.","Add ownership_proof.html to your URL if you gave one.","Human review registers the name; until then status is pending-review and the name is not yours."] },
+    registers_nothing:true, charges_nothing:true };
 }
 
 // registry_audit: integrity + privacy gate over the public registry.
@@ -200,6 +219,7 @@ async function callTool(reg, name, a = {}) {
         .map(c => ({ handle: "@" + c.name, template: c.template, trust: c.trust })) }; }
     case "claim_bundle": { const r=buildBundle(checkName(reg,a.name), reg, a); if(r.bundle) r.bundle.digest=await digestOf(r.bundle.files); return r; }
     case "verify_bundle": { const files=a.files; const cp=Array.isArray(files)?files.find(f=>f&&typeof f.path==="string"&&/^registry\/[a-z0-9-]+\.json$/.test(f.path)):null; const r=verifyBundle(files,a.digest,reg,checkName(reg,cp?cp.path.slice(9,-5):"")); if(a.digest&&/^[0-9a-f]{64}$/.test(a.digest)&&Array.isArray(files)){ r.digest_matches=await digestOf(files)===a.digest; if(!r.digest_matches){r.valid=false;r.errors.push("digest mismatch");} } return r; }
+    case "claim_request": { const r=buildBundle(checkName(reg,a.name), reg, a); return buildClaimRequest(r, r.bundle?await digestOf(r.bundle.files):null); }
     case "registry_audit": return auditRegistry(reg, await digestOf(reg));
     default: throw new Error("Unknown tool: " + name);
   }
@@ -208,8 +228,8 @@ const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.0.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.0.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.1.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.1.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
     if (method === "tools/call") { const out = await callTool(await registry(), params.name, params.arguments);
