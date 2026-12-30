@@ -18,7 +18,7 @@ Pool #2 beside [WantPrompt](https://wantprompt.com) (proof/tools) and FrancoBase
 - Per-name resolve: https://jarrenmopar-star.github.io/dotship/registry/<name>.json
 - llms.txt: https://jarrenmopar-star.github.io/dotship/llms.txt
 - Registry: https://jarrenmopar-star.github.io/dotship/registry.json
-- MCP server: `mcp/server.mjs` in this repo (16 tools, MCP 2026-07-28 stateless + initialize compat; hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp). Tools: check_name, suggest_names, score_name, list_templates, get_template, list_registry, preview_claim, validate_claim, list_connectors, connector_config, list_devices, device_status, device_action (approval-gated), resolve_name, verify_name, search_capability. `preview_claim` never auto-registers.
+- MCP server: `mcp/server.mjs` in this repo (19 tools, MCP 2026-07-28 stateless + initialize compat; hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp). Tools: check_name, suggest_names, score_name, list_templates, get_template, list_registry, preview_claim, validate_claim, list_connectors, connector_config, list_devices, device_status, device_action (approval-gated), resolve_name, verify_name, search_capability, registry_audit, claim_bundle, verify_bundle. `preview_claim` never auto-registers.
 
 ## Registry
 Reserved: dotship, wantprompt, francobase. Seed tenants and claims land in `registry.json`.

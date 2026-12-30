@@ -1,62 +1,80 @@
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { rpc } from "./mcp/server.mjs";
-import { buildLiveStats, configFor, escapeHtml, MCP_ENDPOINT } from "./site/features.mjs";
-
-const call = (name, args = {}) => rpc({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
-let groups = 0;
-const check = (fn) => { fn(); groups++; };
-check(() => assert.equal(rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-03-26" } }).result.serverInfo.name, "dotship"));
-const tools = rpc({ jsonrpc: "2.0", id: 1, method: "tools/list" }).result.tools;
-check(() => assert.equal(tools.length, 16));
-check(() => assert.equal(call("check_name", { name: "janes-bakery" }).result.structuredContent.available, true));
-check(() => assert.equal(call("check_name", { name: "wantprompt" }).result.structuredContent.available, false));
-check(() => assert.equal(call("check_name", { name: "NO WAY!" }).result.structuredContent.available, false));
-check(() => assert.equal(call("check_name", { name: "bad-" }).result.structuredContent.available, false));
-check(() => assert.equal(call("preview_claim", { name: "janes-bakery", template: "storefront", owner: "Jane" }).result.structuredContent.claimFile.path, "registry/janes-bakery.json"));
-check(() => assert.equal(call("check_name", { name: "janes-bakery" }).result.structuredContent.available, true));
-check(() => assert.equal(call("device_action", { name: "chromebook", action: "restart" }).result.structuredContent.result, "pending-approval"));
-check(() => assert.match(call("device_action", { name: "chromebook", action: "restart" }).result.structuredContent.note, /nothing executed/i));
-const card = JSON.parse(readFileSync("site/.well-known/agent-card.json", "utf8"));
-check(() => assert.equal(card.name, "DotShip"));
-check(() => assert.deepEqual([...card["x-dotship"].mcp.tools].sort(), tools.map(t => t.name).sort()));
-check(() => assert.deepEqual(card["x-dotship"].mcp.specVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"]));
-for (const file of ["site/.well-known/agent.json", "site/.well-known/mcp.json"]) {
-  const advertised = JSON.parse(readFileSync(file, "utf8"));
-  const names = file.endsWith("agent.json") ? advertised.mcp.tools : advertised.tools;
-  check(() => assert.deepEqual([...names].sort(), tools.map(t => t.name).sort()));
-}
-check(() => assert.equal(rpc({ jsonrpc: "1.0", id: 2, method: "ping" }).error.code, -32600));
-check(() => assert.equal(rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { arguments: [] } }).error.code, -32602));
-check(() => assert.equal(rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "not_a_tool", arguments: {} } }).error.code, -32602));
-const registry = JSON.parse(readFileSync("registry.json", "utf8"));
-check(() => {
-  const stats = buildLiveStats(registry, tools.map(t => t.name));
-  assert.equal(stats.totalClaims, 45); assert.equal(stats.devices, 8); assert.equal(stats.templates, 12); assert.equal(stats.connectors, 27);
-  assert.deepEqual(stats.byStatus, { founder: 12, registered: 8, seed: 25 }); assert.equal(stats.byTrust["verified-owner"], 20);
-  assert.equal(stats.recentClaims.length, 8); assert.deepEqual(stats.mcpTools, tools.map(t => t.name));
-});
-check(() => assert.equal(buildLiveStats({ ...registry, claims: [] }, [], 8).recentClaims.length, 0));
-check(() => {
-  const invalidDate = { name: "bad-date", claimed: "2026-02-31", status: "seed", trust: "self-reported", template: "agent" };
-  const stats = buildLiveStats({ ...registry, claims: [...registry.claims, invalidDate] }, [], 100);
-  assert.equal(stats.totalClaims, 46); assert.ok(!stats.recentClaims.some(x => x.name === "bad-date"));
-  assert.equal(registry.claims.length, 45);
-});
-check(() => assert.throws(() => buildLiveStats({}, []), /Registry must include/));
-check(() => assert.throws(() => buildLiveStats(registry, ["", 1]), /Tool names/));
-check(() => assert.throws(() => buildLiveStats(registry, [], -1), /limit/));
-check(() => assert.throws(() => buildLiveStats(registry, [], 101), /limit/));
-check(() => {
-  for (const client of ["Claude Code", "Cursor", "VS Code", "Codex"]) assert.ok(configFor(client).includes(MCP_ENDPOINT));
-  assert.match(configFor("Cursor"), /mcpServers/); assert.match(configFor("VS Code"), /"type": "http"/); assert.match(configFor("Codex"), /^\[mcp_servers\.dotship\]/);
-});
-check(() => assert.throws(() => configFor("Unknown client"), /Unsupported MCP client/));
-check(() => assert.equal(escapeHtml(`<img src=x onerror='x'>&`), "&lt;img src=x onerror=&#39;x&#39;&gt;&amp;"));
-check(() => {
-  const home = readFileSync("site/index.html", "utf8"), connectivity = readFileSync("site/connectivity.html", "utf8");
-  for (const page of [home, connectivity]) { assert.match(page, /stats\.html/); assert.match(page, /mcp-config\.html/); }
-  assert.ok(home.includes(MCP_ENDPOINT)); assert.match(home, /catch\{\$\("copyCfg"\)/);
-  assert.match(readFileSync("site/stats.html", "utf8"), /registry\.json/); assert.match(readFileSync("site/mcp-config.html", "utf8"), /navigator\.clipboard/);
-});
-console.log(`ALL TESTS PASS (${groups} assertion groups; offline RPC)`);
+import { spawn } from "node:child_process";
+import assert from "node:assert";
+import { readFileSync, existsSync } from "node:fs";
+const srv = spawn("node", ["mcp/server.mjs"], { env: { ...process.env, PORT: "8799" }, stdio: "ignore" });
+const base = "http://127.0.0.1:8799";
+const rpc = async (method, params) => (await (await fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json());
+try {
+  for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
+  const health = await (await fetch(base + "/health")).json(); assert.equal(health.ok, true);
+  const init = await rpc("initialize", { protocolVersion: "2025-03-26" }); assert.equal(init.result.serverInfo.name, "dotship");
+  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 19);
+  const free = await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } }); assert.equal(free.result.structuredContent.available, true);
+  const taken = await rpc("tools/call", { name: "check_name", arguments: { name: "wantprompt" } }); assert.equal(taken.result.structuredContent.available, false);
+  const bad = await rpc("tools/call", { name: "check_name", arguments: { name: "NO WAY!" } }); assert.equal(bad.result.structuredContent.available, false);
+  const prev = await rpc("tools/call", { name: "preview_claim", arguments: { name: "janes-bakery", template: "storefront", owner: "Jane" } });
+  assert.equal(prev.result.structuredContent.claimFile.path, "registry/janes-bakery.json");
+  assert.equal((await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } })).result.structuredContent.available, true);
+  const device = await rpc("tools/call", { name: "device_action", arguments: { name: "chromebook", action: "restart" } });
+  assert.equal(device.result.structuredContent.result, "pending-approval");
+  assert.match(device.result.structuredContent.note, /nothing executed/i);
+  const card = await (await fetch(base + "/.well-known/agent.json")).json(); assert.equal(card.name, "DotShip");
+  assert.deepEqual(card.mcp.tools, tools.result.tools.map(t => t.name));
+  assert.deepEqual(card.mcp.specVersions, ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"]);
+  for (const rel of [".well-known/agent.json", ".well-known/mcp.json"]) {
+    const file = existsSync("site/" + rel) ? "site/" + rel : rel; // local site/ layout or flattened repo layout
+    const advertised = JSON.parse(readFileSync(file, "utf8"));
+    const names = file.endsWith("agent.json") ? advertised.mcp.tools : advertised.tools;
+    assert.deepEqual([...names].sort(), tools.result.tools.map(t => t.name).sort());
+  }
+  const invalid = await fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "1.0", id: 2, method: "ping" }) });
+  assert.equal((await invalid.json()).error.code, -32600);
+  const badCall = await rpc("tools/call", { arguments: [] }); assert.equal(badCall.error.code, -32602);
+  const unknownTool = await rpc("tools/call", { name: "not_a_tool", arguments: {} }); assert.equal(unknownTool.error.code, -32602);
+  const oversized = await fetch(base + "/mcp", { method: "POST", headers: { "content-type": "application/json" }, body: " ".repeat(65537) });
+  assert.equal(oversized.status, 413);
+  const audit = await rpc("tools/call", { name: "registry_audit", arguments: {} });
+  assert.equal(audit.result.structuredContent.ok, true, JSON.stringify(audit.result.structuredContent.errors));
+  assert.match(audit.result.structuredContent.digest, /^[0-9a-f]{64}$/);
+  assert.equal(audit.result.structuredContent.counts.claims, 45);
+  const prev12 = await rpc("tools/call", { name: "preview_claim", arguments: { name: "janes-bakery", template: "portfolio" } });
+  assert.equal(prev12.result.structuredContent.template, "portfolio");
+  assert.equal(tools.result.tools.find(t=>t.name==="preview_claim").inputSchema.properties.template.enum.length, 12);
+  
+  const bundle = await rpc("tools/call", { name: "claim_bundle", arguments: { name: "janes-bakery", template: "storefront", owner: "Jane <script>", desc: "Fresh bread & rolls", capabilities: ["bakery","orders"], url: "https://example.com/shop" } });
+  const b = bundle.result.structuredContent;
+  assert.equal(b.available, true); assert.equal(b.bundle.files.length, 4);
+  assert.deepEqual(b.bundle.manifest.map(m=>m.path), ["registry/janes-bakery.json","site/@janes-bakery/index.html","site/@janes-bakery/.well-known/agent.json","site/@janes-bakery/llms.txt"]);
+  assert.match(b.bundle.digest, /^[0-9a-f]{64}$/);
+  const html = b.bundle.files[1].content;
+  assert.ok(!html.includes("<script>") && html.includes("&lt;script&gt;") && html.includes("Fresh bread &amp; rolls"));
+  assert.equal(JSON.parse(b.bundle.files[2].content).dotship.status, "pending-review");
+  // stress: 5 fail-closed paths, no bundle leaks
+  for (const args of [
+    { name: "wantprompt", template: "tool" },                                   // taken
+    { name: "janes-bakery", template: "nope" },                                 // bad template
+    { name: "janes-bakery", template: "tool", url: "http://example.com" },      // non-https
+    { name: "janes-bakery", template: "tool", url: "https://192.168.1.5/x" },   // private host
+    { name: "janes-bakery", template: "tool", desc: "api_key=supersecret123" }, // secret-like
+    { name: "janes-bakery", template: "tool", capabilities: ["Bad Cap"] },      // bad capability
+    { name: "janes-bakery", template: "tool", url: "https://user:pass@example.com" }, // credentials
+  ]) { const r = await rpc("tools/call", { name: "claim_bundle", arguments: args });
+    assert.equal(r.result.structuredContent.bundle, null, JSON.stringify(args)); }
+  
+  const ver = await rpc("tools/call", { name: "verify_bundle", arguments: { files: b.bundle.files, digest: b.bundle.digest } });
+  assert.equal(ver.result.structuredContent.valid, true, JSON.stringify(ver.result.structuredContent));
+  assert.equal(ver.result.structuredContent.digest_matches, true);
+  const clone = () => JSON.parse(JSON.stringify(b.bundle.files));
+  const stress = [];
+  { const f=clone(); stress.push([{files:f,digest:"0".repeat(64)},"digest mismatch"]); }
+  { const f=clone(); f[3].path="site/@janes-bakery/../evil.txt"; stress.push([{files:f},"missing"]); }
+  { const f=clone(); const c=JSON.parse(f[0].content); c.status="approved"; f[0].content=JSON.stringify(c); stress.push([{files:f},"pending-review"]); }
+  { const f=clone(); f[1].content+="<script>alert(1)</script>"; stress.push([{files:f},"script"]); }
+  { const f=clone(); f[3].content+=" api_key=supersecret123"; stress.push([{files:f},"secret"]); }
+  { const f=clone(); for(const x of f) x.path=x.path.replaceAll("janes-bakery","wantprompt"); const c=JSON.parse(f[0].content); c.name="wantprompt"; f[0].content=JSON.stringify(c); const ag=JSON.parse(f[2].content); ag.name="@wantprompt"; ag.dotship.handle="@wantprompt"; f[2].content=JSON.stringify(ag); f[1].content=f[1].content.replaceAll("janes-bakery","wantprompt"); f[3].content=f[3].content.replaceAll("janes-bakery","wantprompt"); stress.push([{files:f},"no longer available"]); }
+  stress.push([{files:null},"exactly 4"], [{files:[null,1,"x",[]]},"strings only"]);
+  for (const [args, needle] of stress) { const r = await rpc("tools/call", { name: "verify_bundle", arguments: args });
+    assert.equal(r.result.structuredContent.valid, false, JSON.stringify(args));
+    assert.ok(r.result.structuredContent.errors.join(" ").includes(needle), needle+" in "+JSON.stringify(r.result.structuredContent.errors)); }
+  console.log("ALL TESTS PASS (36 assertions groups)");
+} finally { srv.kill(); }

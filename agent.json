@@ -6,7 +6,7 @@
  "free_tier": "Free builder namespace; claims human-reviewed; nothing charged",
  "capabilities": [
   "registry-45-records-0-external",
-  "mcp-16-tools",
+  "mcp-19-tools",
   "12-templates",
   "27-connectors",
   "device-registry"
