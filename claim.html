@@ -18,18 +18,17 @@ button{margin-top:18px;padding:12px 20px;border:0;border-radius:10px;background:
 <button id="go">Submit claim request →</button>
 <p class="mut" id="msg"></p>
 </div></div>
-<script type="module">
-import { normalizeClaimName, validClaimNameSyntax } from "./features.mjs";
+<script>
+const esc=s=>String(s).replace(/[<>&"]/g,"");
 document.getElementById("go").onclick=()=>{
- const name=normalizeClaimName(document.getElementById("name").value);
- if(!validClaimNameSyntax(name)){document.getElementById("msg").textContent="Name must be 3–30 chars: lowercase letters, numbers, single hyphens, start with a letter, and end with a letter or number.";return;}
- const owner=document.getElementById("owner").value.trim();
- if(owner.length>80){document.getElementById("msg").textContent="Owner must be 80 characters or fewer.";return;}
- const claim={name,template:document.getElementById("template").value,owner,
-   url:document.getElementById("url").value.trim(),description:document.getElementById("desc").value.trim().slice(0,200),status:"pending-review"};
+ const name=esc(document.getElementById("name").value.trim().toLowerCase());
+ if(!/^[a-z][a-z0-9-]{2,29}$/.test(name)||name.includes("--")){document.getElementById("msg").textContent="Name must be 3–30 chars: lowercase letters, numbers, single hyphens, start with a letter.";return;}
+ const claim={name,template:document.getElementById("template").value,owner:esc(document.getElementById("owner").value.trim()).slice(0,80),
+   url:esc(document.getElementById("url").value.trim()),description:esc(document.getElementById("desc").value.trim()).slice(0,200),status:"pending-review"};
+ if(claim.url&&!/^https:\/\/[^\s]+$/.test(claim.url)){document.getElementById("msg").textContent="URL must start with https:// (or leave it blank).";return;}
+ const safeJson=JSON.stringify(claim,null,1).replace(/`/g,"\\u0060").replace(/@/g,"\\u0040");
  const title=encodeURIComponent("Claim @"+name);
- const safeJson=JSON.stringify(claim,null,1).replace(/```/g,"\\u0060\\u0060\\u0060");
- const body=encodeURIComponent("DotShip claim request\n\n```json\n"+safeJson+"\n```\n\nOwnership proof: add a link to https://jarrenmopar-star.github.io/dotship/tenant.html?name="+encodeURIComponent(name)+" on your URL, or reply from a matching account.");
+ const body=encodeURIComponent("DotShip claim request\n\n```json\n"+safeJson+"\n```\n\nOwnership proof: add a link to https://jarrenmopar-star.github.io/dotship/tenant.html?name="+name+" on your URL, or reply from a matching account.");
  location.href="https://github.com/jarrenmopar-star/dotship/issues/new?title="+title+"&body="+body+"&labels=claim";
 };
 </script></body></html>

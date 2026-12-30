@@ -8,7 +8,7 @@ try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
   const health = await (await fetch(base + "/health")).json(); assert.equal(health.ok, true);
   const init = await rpc("initialize", { protocolVersion: "2025-03-26" }); assert.equal(init.result.serverInfo.name, "dotship");
-  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 19);
+  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 20);
   const free = await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } }); assert.equal(free.result.structuredContent.available, true);
   const taken = await rpc("tools/call", { name: "check_name", arguments: { name: "wantprompt" } }); assert.equal(taken.result.structuredContent.available, false);
   const bad = await rpc("tools/call", { name: "check_name", arguments: { name: "NO WAY!" } }); assert.equal(bad.result.structuredContent.available, false);
@@ -76,5 +76,36 @@ try {
   for (const [args, needle] of stress) { const r = await rpc("tools/call", { name: "verify_bundle", arguments: args });
     assert.equal(r.result.structuredContent.valid, false, JSON.stringify(args));
     assert.ok(r.result.structuredContent.errors.join(" ").includes(needle), needle+" in "+JSON.stringify(r.result.structuredContent.errors)); }
-  console.log("ALL TESTS PASS (36 assertions groups)");
+  const req = await rpc("tools/call", { name: "claim_request", arguments: { name: "janes-bakery", template: "storefront", owner: "Jane ``` @octocat", desc: "Bread ``` @everyone", url: "https://example.com/shop" } });
+  const q = req.result.structuredContent;
+  assert.equal(q.available, true); assert.equal(q.status, "pending-review"); assert.equal(q.registers_nothing, true);
+  assert.match(q.bundle_digest, /^[0-9a-f]{64}$/);
+  const issue = new URL(q.submission.issue_url);
+  assert.equal(issue.origin + issue.pathname, "https://github.com/jarrenmopar-star/dotship/issues/new");
+  assert.equal(issue.searchParams.get("title"), "Claim @janes-bakery");
+  assert.equal(issue.searchParams.get("labels"), "claim");
+  const ibody = issue.searchParams.get("body");
+  assert.ok(!ibody.includes("@octocat") && !ibody.includes("@everyone"), "mentions neutralized");
+  assert.equal((ibody.match(/```/g) || []).length, 2, "only the wrapping fence");
+  const parsed = JSON.parse(ibody.split("```json\n")[1].split("\n```")[0]);
+  assert.equal(parsed.owner, "Jane ``` @octocat"); assert.equal(parsed.status, "pending-review");
+  assert.equal(q.submission.pr.path, "registry/janes-bakery.json");
+  assert.equal(JSON.parse(q.submission.pr.content).name, "janes-bakery");
+  assert.ok(q.submission.ownership_proof.html.includes("tenant.html?name=janes-bakery"));
+  assert.ok(q.submission.issue_url.length <= 7500);
+  // digest parity: claim_request digest == claim_bundle digest for same inputs
+  const same = { name: "janes-bakery", template: "storefront", owner: "Jane", url: "https://example.com/shop" };
+  const rb = await rpc("tools/call", { name: "claim_bundle", arguments: same });
+  const rq = await rpc("tools/call", { name: "claim_request", arguments: same });
+  assert.equal(rq.result.structuredContent.bundle_digest, rb.result.structuredContent.bundle.digest);
+  // stress: fail-closed, no submission leaks
+  for (const args of [
+    { name: "wantprompt", template: "tool" },
+    { name: "janes-bakery", template: "nope" },
+    { name: "janes-bakery", template: "tool", url: "https://192.168.1.5/x" },
+    { name: "janes-bakery", template: "tool", desc: "api_key=<redacted>" },
+    { name: "janes-bakery", template: "tool", url: "https://example.com/" + "a".repeat(2100) },
+  ]) { const r = await rpc("tools/call", { name: "claim_request", arguments: args });
+    assert.equal(r.result.structuredContent.submission, null, JSON.stringify(args).slice(0,80)); }
+  console.log("ALL TESTS PASS (44 assertions groups)");
 } finally { srv.kill(); }
