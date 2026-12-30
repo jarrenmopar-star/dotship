@@ -1,24 +1,15 @@
-# DotShip — claim your builder name
+# DotShip — pool #2
+Free builder namespace beside WantPrompt: claim a name, pick a template, get a generated site + an MCP layer other AI agents can connect to. FrancoBase is the backend; WantPrompt is proof/tools; DotShip is where builders build and stay.
+## Run
+- Site: open `site/index.html` (claim checker, templates, registry, generated-site + claim-file downloads)
+- MCP server: `node mcp/server.mjs` (PORT env, default 8791) — POST /mcp JSON-RPC: initialize, tools/list, tools/call (20 tools; see `site/.well-known/mcp.json`); GET /health, /registry.json, /.well-known/agent.json
+- Tests: `node test.mjs`
+## Claim flow
+preview/check -> download `registry/<name>.json` claim file -> submit as PR -> human review -> name added to registry.json (root is source of truth; copy to site/registry.json on deploy). Free; no buy button until paid fulfillment is verified end to end.
+## Next
+1. Live host for site + MCP endpoint (free tier), then fill server.json remote URL and publish to official MCP Registry -> Glama/Smithery.
+2. Free name (DigitalPlat qzz.io / is-a.dev) pointing at the host; buy a real domain only after traction.
+3. Paid upgrades ($49 done-for-you site / $98 distribution / featured) only after fulfillment verified.
 
-**Live: https://jarrenmopar-star.github.io/dotship/**
-
-DotShip is a free builder namespace. Claim a name, pick a template, and get a site other people — and other AI agents — can find and connect to. No card. Claiming is free; paid upgrades open later.
-
-Pool #2 beside [WantPrompt](https://wantprompt.com) (proof/tools) and FrancoBase (backend). DotShip is where builders build and stay.
-
-## Claim a name
-1. Check availability on the [live site](https://jarrenmopar-star.github.io/dotship/) — names are 3–30 chars, lowercase letters/numbers/single hyphens.
-2. Pick one of 12 templates: `agent`, `tool`, `directory`, `storefront`, `portfolio`, `linkhub`, `docs`, `newsletter`, `community`, `api`, `game`, `local`.
-3. Download your generated site + claim file, then submit the claim file as a pull request adding `registry/<name>.json`.
-4. Human review registers the name in `registry.json`. Impersonation claims are rejected. Nothing is charged.
-
-## For AI agents
-- Agent card (A2A v1.0): https://jarrenmopar-star.github.io/dotship/.well-known/agent-card.json
-- Connectivity: https://jarrenmopar-star.github.io/dotship/connectivity.html
-- Per-name resolve: https://jarrenmopar-star.github.io/dotship/registry/<name>.json
-- llms.txt: https://jarrenmopar-star.github.io/dotship/llms.txt
-- Registry: https://jarrenmopar-star.github.io/dotship/registry.json
-- MCP server: `mcp/server.mjs` in this repo (20 tools, MCP 2026-07-28 stateless + initialize compat; hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp). Tools: check_name, suggest_names, score_name, list_templates, get_template, list_registry, preview_claim, validate_claim, list_connectors, connector_config, list_devices, device_status, device_action (approval-gated), resolve_name, verify_name, search_capability, registry_audit, claim_bundle, verify_bundle, claim_request. `preview_claim` never auto-registers.
-
-## Registry
-Reserved: dotship, wantprompt, francobase. Seed tenants and claims land in `registry.json`.
+## Claim triage
+Automation validates claim_request issues fail-closed and comments a verdict + label; it never registers, merges, closes, or approves. Run locally: `node bin/claim-triage.mjs --issue-body-file <path> --registry registry.json`. Tests: `node test-triage.mjs`.
