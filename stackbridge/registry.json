@@ -1,7 +1,7 @@
 {
  "stackbridge": "1.0",
  "layer": 6,
- "generated": "2026-12-29",
+ "generated": "2026-12-30",
  "contract": "contract.schema.json",
  "systems": [
   {
@@ -27,7 +27,7 @@
    "role": "builder namespace",
    "capabilities": [
     "registry-45",
-    "mcp-16-tools",
+    "mcp-20-tools",
     "device-registry",
     "signed-proof"
    ],
@@ -80,6 +80,8 @@
    "role": "home pattern \u2014 local pattern only (not hosted)",
    "capabilities": [
     "local-pattern-only",
+    "approval-broker",
+    "audit-chain",
     "devices",
     "home"
    ],
@@ -91,6 +93,27 @@
    "brief": "~/codex-briefs/homerelay.md",
    "paid_facing": "held",
    "capability_status": "local-pattern-only"
+  },
+  {
+   "id": "stackbridge",
+   "role": "layer 6 contract + routing",
+   "capabilities": [
+    "contract-validation",
+    "cross-system-routing",
+    "freshness-gate",
+    "registry-digest",
+    "health-check",
+    "health-history",
+    "mcp-server",
+    "registry-diff",
+    "endpoint-probe"
+   ],
+   "health_url": "https://jarrenmopar-star.github.io/dotship/stackbridge/",
+   "auth": "none \u2014 static registry, no accounts",
+   "job_ids": [
+    "codex-30min-build-rotation"
+   ],
+   "paid_facing": "held"
   }
  ],
  "codex_rotation": {
@@ -103,7 +126,8 @@
    "dotship",
    "francobase",
    "proofship",
-   "homerelay"
+   "homerelay",
+   "stackbridge"
   ]
  },
  "scope": "Plain GitHub Pages page + static registry/contract files under DotShip \u2014 not a standalone hosted service, product, or API. No server, no accounts, no charges.",
