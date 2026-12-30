@@ -1,0 +1,48 @@
+{
+  "devices": [
+    {
+      "id": "lamp-01",
+      "name": "Living room lamp",
+      "kind": "light",
+      "actions": {
+        "turn_on": {
+          "risk": "state",
+          "description": "Switch the lamp on",
+          "params": {
+            "brightness": { "type": "integer", "min": 0, "max": 100 }
+          }
+        },
+        "turn_off": {
+          "risk": "state",
+          "description": "Switch the lamp off",
+          "params": {}
+        },
+        "get_brightness": {
+          "risk": "read",
+          "description": "Read current brightness level",
+          "params": {}
+        }
+      }
+    },
+    {
+      "id": "thermostat-01",
+      "name": "Hallway thermostat",
+      "kind": "climate",
+      "actions": {
+        "set_temperature": {
+          "risk": "state",
+          "description": "Set target temperature",
+          "params": {
+            "temperature": { "type": "number", "required": true, "min": 40, "max": 90 },
+            "mode": { "type": "enum", "values": ["heat", "cool", "auto"] }
+          }
+        },
+        "get_temperature": {
+          "risk": "read",
+          "description": "Read current temperature",
+          "params": {}
+        }
+      }
+    }
+  ]
+}
