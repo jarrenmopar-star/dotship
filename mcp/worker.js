@@ -30,7 +30,7 @@ const TOOLS=[
 {name:"connector_config",description:"Generate connection config snippet for a named connector.",inputSchema:S({connector:str("connector name"),endpoint:str("MCP endpoint URL")},["connector"])},
 {name:"list_devices",description:"List registered devices, public names/capabilities only.",inputSchema:S({})},
 {name:"device_status",description:"Registration status for one device. Read-only, not live claim.",inputSchema:S({name:str("device name")},["name"])},
-{name:"device_action",description:"Request device action. State-changing return pending-approval, never execute.",inputSchema:S({name:str("device name"),action:{type:"string",enum:["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"]}},["name","action"])},
+{name:"device_action",description:"Request a device action. Only actions declared for that device in the registry are accepted; declared read actions run, declared state-changing actions return pending-approval and never execute, undeclared actions are refused.",inputSchema:S({name:str("device name"),action:{type:"string",enum:["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"]}},["name","action"])},
 {name:"resolve_name",description:"Resolve a DotShip name to tenant record: template, capabilities, trust, url.",inputSchema:S({name:str("claimed name without @")},["name"])},
 {name:"verify_name",description:"Verify a name trust label and last-checked date.",inputSchema:S({name:str("claimed name")},["name"])},
 {name:"search_capability",description:"Search registry tenants by capability tag.",inputSchema:S({capability:str("capability tag")},["capability"])},
@@ -77,6 +77,7 @@ function buildBundle(check, reg, a={}){
 // registry_audit: integrity + privacy gate over the public registry.
 function canon(v){ if(Array.isArray(v)) return v.map(canon); if(v&&typeof v==="object"){ const o={}; for(const k of Object.keys(v).sort()) o[k]=canon(v[k]); return o; } return v; }
 function auditRegistry(reg, digest){
+  const knownVocab=["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"];
   const errors=[], warnings=[];
   const claims=reg.claims||[], reserved=reg.reserved||[], templates=(reg.templates||[]).map(t=>t.id);
   const seen=new Map();
@@ -93,7 +94,14 @@ function auditRegistry(reg, digest){
   if(reg.counts && reg.counts.records!==claims.length) errors.push("counts.records drift: "+reg.counts.records+" != "+claims.length);
   if(reg.counts && reg.counts.external!==claims.filter(c=>!["founder","seed","registered"].includes(c.status)).length) errors.push("counts.external drift");
   if(reg.connectors_count!==undefined && reg.connectors_count!==(reg.connectors||[]).length) errors.push("connectors_count drift");
-  for(const d of reg.devices||[]){ if(d.handle!==d.name+".dotship") warnings.push("device handle mismatch: "+d.name); }
+  const devSeen=new Set();
+  for(const d of reg.devices||[]){ if(devSeen.has(d.name)) errors.push("duplicate device name: "+d.name); devSeen.add(d.name);
+    if(d.handle!==d.name+".dotship") warnings.push("device handle mismatch: "+d.name);
+    const acts=d.actions;
+    if(!Array.isArray(acts)||acts.length===0) errors.push("actions missing or empty: "+d.name);
+    if(Array.isArray(acts)){ if(new Set(acts).size!==acts.length) errors.push("duplicate action: "+d.name);
+      for(const a of acts) if(!knownVocab.includes(a)) errors.push("action outside known vocabulary: "+d.name+": "+a);
+      if(!acts.includes("status")) errors.push("actions missing status: "+d.name); } }
   const blob=JSON.stringify(reg);
   const leaks=[[/\b(?:10\.\d+|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d+\.\d+\b/,"private/CGNAT IP"],[/\blocalhost\b|\.local\b/i,"local hostname"],[/BEGIN [A-Z ]*PRIVATE KEY/,"private key"],[/(?:api[_-]?key|password|secret|token)\s*[:=]\s*["'][^"']{8,}["']/i,"secret assignment"]];
   for(const [re,label] of leaks) if(re.test(blob)) errors.push("privacy leak: "+label);
@@ -180,14 +188,16 @@ async function callTool(reg, name, a = {}) {
     case "connector_config": { const c = (reg.connectors || []).find(x => x.name.toLowerCase() === String(a.connector || "").toLowerCase());
       if (!c) throw new Error("Unknown connector: " + a.connector);
       return { connector: c.name, type: c.type, how: String(c.how || "").replace("<ENDPOINT>", a.endpoint || "<ENDPOINT>") }; }
-    case "list_devices": return { devices: (reg.devices || []).map(d => ({ handle: d.handle, role: d.role, connector: d.connector, status: d.status })) };
+    case "list_devices": return { devices: (reg.devices || []).map(d => ({ handle: d.handle, role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) };
     case "device_status": { const d = (reg.devices || []).find(x => x.name === a.name); if (!d) throw new Error("Unknown device: " + a.name);
-      return { handle: d.handle, status: d.status, live: "not claimed — heartbeats planned", capabilities: d.capabilities }; }
+      return { handle: d.handle, status: d.status, live: "not claimed — heartbeats planned", capabilities: d.capabilities, actions: d.actions || [] }; }
     case "device_action": { const d = (reg.devices || []).find(x => x.name === a.name); if (!d) throw new Error("Unknown device: " + a.name);
-      if (["status","capabilities","queue-depth"].includes(a.action)) return { handle: d.handle, action: a.action, result: "read-only", status: d.status };
-      if (["play","pause","eject","sync","restart","power"].includes(a.action))
-        return { handle: d.handle, action: a.action, result: "pending-approval", note: "State-changing actions need human approval; nothing executed." };
-      throw new Error("Action not allowlisted: " + a.action); }
+      const known = ["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"];
+      if (!known.includes(a.action)) throw new Error("Action not allowlisted: " + a.action);
+      const declared = Array.isArray(d.actions) ? d.actions : [];
+      if (!declared.includes(a.action)) throw new Error("Action not declared for " + d.handle + ": " + a.action + " (declared: " + (declared.length ? declared.join(", ") : "none") + ")");
+      if (["status","capabilities","queue-depth"].includes(a.action)) return { handle: d.handle, action: a.action, result: "read-only", status: d.status, actions: d.actions || [] };
+      return { handle: d.handle, action: a.action, result: "pending-approval", note: "State-changing actions need human approval; nothing executed.", actions: d.actions || [] }; }
     case "resolve_name": { const c = reg.claims.find(x => x.name === String(a.name || "").toLowerCase());
       if (!c) return { name: a.name, resolved: false, ...checkName(reg, a.name) };
       return { resolved: true, handle: "@" + c.name, template: c.template, status: c.status, trust: c.trust, capabilities: c.capabilities || [], url: c.url || null,
@@ -208,8 +218,8 @@ const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.0.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.0.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.2.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.2.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
     if (method === "tools/call") { const out = await callTool(await registry(), params.name, params.arguments);

@@ -44,6 +44,7 @@ function buildClaimRequest(r, digest){
 // registry_audit: integrity + privacy gate over the public registry.
 function canon(v){ if(Array.isArray(v)) return v.map(canon); if(v&&typeof v==="object"){ const o={}; for(const k of Object.keys(v).sort()) o[k]=canon(v[k]); return o; } return v; }
 function auditRegistry(reg, digest){
+  const knownVocab=["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"];
   const errors=[], warnings=[];
   const claims=reg.claims||[], reserved=reg.reserved||[], templates=(reg.templates||[]).map(t=>t.id);
   const seen=new Map();
@@ -60,7 +61,15 @@ function auditRegistry(reg, digest){
   if(reg.counts && reg.counts.records!==claims.length) errors.push("counts.records drift: "+reg.counts.records+" != "+claims.length);
   if(reg.counts && reg.counts.external!==claims.filter(c=>!["founder","seed","registered"].includes(c.status)).length) errors.push("counts.external drift");
   if(reg.connectors_count!==undefined && reg.connectors_count!==(reg.connectors||[]).length) errors.push("connectors_count drift");
-  for(const d of reg.devices||[]){ if(d.handle!==d.name+".dotship") warnings.push("device handle mismatch: "+d.name); }
+  const devSeen=new Set();
+  for(const d of reg.devices||[]){ if(devSeen.has(d.name)) errors.push("duplicate device name: "+d.name); devSeen.add(d.name);
+    if(d.handle!==d.name+".dotship") warnings.push("device handle mismatch: "+d.name);
+    const acts=d.actions;
+    if(!Array.isArray(acts)||acts.length===0) errors.push("actions missing or empty: "+d.name);
+    if(Array.isArray(acts)){ if(new Set(acts).size!==acts.length) errors.push("duplicate action: "+d.name);
+      for(const a of acts) if(!knownVocab.includes(a)) errors.push("action outside known vocabulary: "+d.name+": "+a);
+      if(!acts.includes("status")) errors.push("actions missing status: "+d.name); }
+  }
   const blob=JSON.stringify(reg);
   const leaks=[[/\b(?:10\.\d+|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)\d+\.\d+\b/,"private/CGNAT IP"],[/\blocalhost\b|\.local\b/i,"local hostname"],[/BEGIN [A-Z ]*PRIVATE KEY/,"private key"],[/(?:api[_-]?key|password|secret|token)\s*[:=]\s*["'][^"']{8,}["']/i,"secret assignment"]];
   for(const [re,label] of leaks) if(re.test(blob)) errors.push("privacy leak: "+label);
@@ -175,7 +184,7 @@ const tools = [
 ,
   { name: "list_devices", description: "List registered household devices (public names/capabilities only, no addresses).", inputSchema: { type: "object", properties: {} } },
   { name: "device_status", description: "Registration status for one device. Read-only; not a live online claim.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
-  { name: "device_action", description: "Request a device action. Allowlisted read actions run; state-changing actions return pending-approval, never execute.", inputSchema: { type: "object", properties: { name: { type: "string" }, action: { type: "string" } }, required: ["name", "action"] } }
+  { name: "device_action", description: "Request a device action. Only actions declared for that device in the registry are accepted; declared read actions run, declared state-changing actions return pending-approval and never execute, undeclared actions are refused.", inputSchema: { type: "object", properties: { name: { type: "string" }, action: { type: "string" } }, required: ["name", "action"] } }
 ,
   { name: "resolve_name", description: "Resolve a DotShip name to its tenant record (template, capabilities, trust, url).", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
   { name: "verify_name", description: "Verify a name's trust label and last-checked date.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
@@ -203,13 +212,15 @@ function callTool(name, args = {}) {
   if (name === "get_template") { const t=registry.templates.find(x=>x.id===args.id); if(!t) throw new Error("Unknown template: "+args.id); return { ...t, outline:["Hero with handle","What it is","For AI agents block","Contact / claim footer"] }; }
   if (name === "list_connectors") return { connectors: registry.connectors || [] };
   if (name === "connector_config") { const c=(registry.connectors||[]).find(x=>x.name.toLowerCase()===String(args.connector||"").toLowerCase()); if(!c) throw new Error("Unknown connector: "+args.connector); const ep=args.endpoint||"<ENDPOINT>"; return { connector:c.name, type:c.type, how:c.how.replace("<ENDPOINT>",ep), config:{ mcpServers:{ dotship:{ url:ep } } } }; }
-  if (name === "list_devices") return { devices: (registry.devices||[]).map(d=>({handle:d.handle,role:d.role,connector:d.connector,status:d.status})) };
-  if (name === "device_status") { const d=(registry.devices||[]).find(x=>x.name===args.name); if(!d) throw new Error("Unknown device: "+args.name); return { handle:d.handle, status:d.status, live:"not claimed — heartbeats planned", capabilities:d.capabilities }; }
+  if (name === "list_devices") return { devices: (registry.devices||[]).map(d=>({handle:d.handle,role:d.role,connector:d.connector,status:d.status,actions:d.actions||[]})) };
+  if (name === "device_status") { const d=(registry.devices||[]).find(x=>x.name===args.name); if(!d) throw new Error("Unknown device: "+args.name); return { handle:d.handle, status:d.status, live:"not claimed — heartbeats planned", capabilities:d.capabilities, actions:d.actions||[] }; }
   if (name === "device_action") { const d=(registry.devices||[]).find(x=>x.name===args.name); if(!d) throw new Error("Unknown device: "+args.name);
-    const readOnly=["status","capabilities","queue-depth"]; const stateChanging=["play","pause","eject","sync","restart","power"];
-    if (readOnly.includes(args.action)) return { handle:d.handle, action:args.action, result:"read-only", status:d.status };
-    if (stateChanging.includes(args.action)) return { handle:d.handle, action:args.action, result:"pending-approval", note:"State-changing actions need human approval; nothing executed." };
-    throw new Error("Action not allowlisted: "+args.action); }
+    const readOnly=["status","capabilities","queue-depth"]; const stateChanging=["play","pause","eject","sync","restart","power"]; const known=[...readOnly,...stateChanging];
+    if (!known.includes(args.action)) throw new Error("Action not allowlisted: "+args.action);
+    const declared=Array.isArray(d.actions)?d.actions:[];
+    if (!declared.includes(args.action)) throw new Error("Action not declared for "+d.handle+": "+args.action+" (declared: "+(declared.length?declared.join(", "):"none")+")");
+    if (readOnly.includes(args.action)) return { handle:d.handle, action:args.action, result:"read-only", status:d.status, actions:d.actions||[] };
+    return { handle:d.handle, action:args.action, result:"pending-approval", note:"State-changing actions need human approval; nothing executed.", actions:d.actions||[] }; }
   if (name === "resolve_name") { const c=registry.claims.find(x=>x.name===String(args.name||"").toLowerCase()); if(!c) return { name:args.name, resolved:false, ...checkName(args.name) }; return { resolved:true, handle:"@"+c.name, template:c.template, status:c.status, trust:c.trust, capabilities:c.capabilities||[], url:c.url||null }; }
   if (name === "verify_name") { const c=registry.claims.find(x=>x.name===String(args.name||"").toLowerCase()); if(!c) return { name:args.name, verified:false, reason:"not in registry" }; return { name:c.name, verified:c.trust==="verified-owner", trust:c.trust, last_checked:c.last_checked }; }
   if (name === "search_capability") { const q=String(args.capability||"").toLowerCase(); return { capability:q, matches:registry.claims.filter(c=>(c.capabilities||[]).some(x=>x.includes(q))).map(c=>({handle:"@"+c.name,template:c.template,trust:c.trust})) }; }
@@ -230,8 +241,8 @@ function rpc(msg) {
     return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "Invalid params" } };
   try {
     // MCP 2026-07-28 stateless core: no handshake/session; discovery on demand.
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.1.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.1.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.2.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.2.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools } };
     if (method === "tools/call") {
