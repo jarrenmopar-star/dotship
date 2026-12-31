@@ -1,28 +1,96 @@
 #!/usr/bin/env node
 import fs from "node:fs";
+import net from "node:net";
+import { checkOwnership, isPublicIp } from "../lib/ownership.mjs";
 
 const NAME_RE = /^[a-z][a-z0-9-]{2,29}$/;
 const CAP_RE = /^[a-z][a-z0-9-]{1,30}$/;
+const CANONICAL_TENANT = "https://jarrenmopar-star.github.io/dotship/tenant.html?name=";
 
 function parseArgs(argv) {
-  const out = { file: null, registry: null, json: false };
+  const out = { file: null, registry: null, json: false, checkOwnership: false, jsonOut: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--issue-body-file") out.file = argv[++i];
     else if (argv[i] === "--registry") out.registry = argv[++i];
     else if (argv[i] === "--json") out.json = true;
-    else { console.error("usage error: unknown arg " + argv[i]); process.exit(2); }
+    else if (argv[i] === "--check-ownership") out.checkOwnership = true;
+    else if (argv[i] === "--json-out") {
+      const value = argv[++i];
+      if (value === undefined) {
+        console.error("usage error: --json-out requires a path");
+        process.exit(2);
+      }
+      out.jsonOut = value;
+    } else {
+      console.error("usage error: unknown arg " + argv[i]);
+      process.exit(2);
+    }
   }
   return out;
 }
 
-function run() {
+function claimUrlError(value) {
+  if (typeof value !== "string" || value === "") return "url must be non-empty string";
+  if (value.length > 2048) return "url over 2048 chars";
+  let u;
+  try {
+    u = new URL(value);
+  } catch {
+    return "url is not a valid URL";
+  }
+  if (u.protocol !== "https:" || u.username || u.password) return "url must be https with no credentials";
+  if (/^(localhost|.*\.local)$/i.test(u.hostname)) return "url host is private/local";
+  if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) return "url host is private/local";
+  return null;
+}
+
+function isValidName(name) {
+  return typeof name === "string" && NAME_RE.test(name) && !name.includes("--") && !name.endsWith("-");
+}
+
+function isPrivateIpLiteralUrl(raw) {
+  let u;
+  try {
+    u = new URL(raw);
+  } catch {
+    return false;
+  }
+  let host = u.hostname.toLowerCase();
+  if (host.startsWith("[") && host.endsWith("]")) host = host.slice(1, -1);
+  if (host.endsWith(".")) host = host.slice(0, -1);
+  return net.isIP(host) !== 0 && !isPublicIp(host);
+}
+
+function ownershipWarning(ownership, name) {
+  if (ownership.status === "not-found") {
+    const canonical = isValidName(name) ? CANONICAL_TENANT + name : "";
+    return "ownership not verified: claimed page does not link to " + canonical + " — add that link to prove control";
+  }
+  if (ownership.reason === "no-url") return "ownership not verified: no url in claim";
+  return "ownership not verified: claimed page could not be checked (" + ownership.reason + ")";
+}
+
+function ownershipLine(ownership) {
+  if (ownership.status === "verified") return "Ownership: VERIFIED (proof link found)";
+  if (ownership.status === "skipped") return "Ownership: SKIPPED (" + ownership.reason + ")";
+  return "Ownership: NOT VERIFIED (" + ownership.reason + ")";
+}
+
+async function run() {
   const args = parseArgs(process.argv.slice(2));
   let body = "";
   const registryPath = args.registry;
-  if (!registryPath) { console.error("usage error: --registry required"); process.exit(2); }
+  if (!registryPath) {
+    console.error("usage error: --registry required");
+    process.exit(2);
+  }
   if (args.file) {
-    try { body = fs.readFileSync(args.file, "utf8"); }
-    catch (e) { console.error("io error: cannot read body file"); process.exit(2); }
+    try {
+      body = fs.readFileSync(args.file, "utf8");
+    } catch (e) {
+      console.error("io error: cannot read body file");
+      process.exit(2);
+    }
   } else if (process.env.ISSUE_BODY !== undefined) {
     body = process.env.ISSUE_BODY;
   } else {
@@ -61,8 +129,12 @@ function run() {
     jsonStr = fenceMatch[1];
   }
   if (jsonStr !== null) {
-    try { claim = JSON.parse(jsonStr); }
-    catch (e) { errors.push("malformed json: " + e.message); claim = null; }
+    try {
+      claim = JSON.parse(jsonStr);
+    } catch (e) {
+      errors.push("malformed json: " + e.message);
+      claim = null;
+    }
   }
 
   const digestMatch = body.match(/Bundle sha256:\s*([0-9a-fA-F]+)/);
@@ -78,7 +150,7 @@ function run() {
   }
 
   if (claim && typeof claim === "object" && !Array.isArray(claim)) {
-    const allowed = ["name","template","owner","status","desc","capabilities","url"];
+    const allowed = ["name", "template", "owner", "status", "desc", "capabilities", "url"];
     for (const k of Object.keys(claim)) {
       if (!allowed.includes(k)) errors.push("extra key: " + k);
     }
@@ -87,27 +159,19 @@ function run() {
     else {
       if (!NAME_RE.test(n) || n.includes("--") || n.endsWith("-")) errors.push("name invalid format");
       if (reg.reserved.includes(n)) errors.push("name reserved: " + n);
-      if (reg.claims.some(c => c.name === n)) errors.push("name taken: " + n);
+      if (reg.claims.some((c) => c.name === n)) errors.push("name taken: " + n);
     }
-    if (typeof claim.template !== "string" || !reg.templates.some(t => t.id === claim.template)) errors.push("unknown template");
+    if (typeof claim.template !== "string" || !reg.templates.some((t) => t.id === claim.template)) errors.push("unknown template");
     if (claim.status !== "pending-review") errors.push("status must be pending-review");
     if (typeof claim.owner !== "string" || claim.owner.length > 80) errors.push("owner invalid: string <=80");
     if (typeof claim.desc !== "string" || claim.desc.length < 1 || claim.desc.length > 280) errors.push("desc invalid: string 1..280");
     const caps = claim.capabilities;
-    if (!Array.isArray(caps) || caps.length > 8 || caps.some(c => typeof c !== "string" || !CAP_RE.test(c)) || new Set(caps).size !== caps.length) {
+    if (!Array.isArray(caps) || caps.length > 8 || caps.some((c) => typeof c !== "string" || !CAP_RE.test(c)) || new Set(caps).size !== caps.length) {
       errors.push("capabilities invalid: up to 8 unique tags");
     }
-    if (claim.url !== undefined) { if (typeof claim.url !== "string" || claim.url === "") errors.push("url must be non-empty string"); else {
-      const ustr = String(claim.url);
-      if (ustr.length > 2048) errors.push("url over 2048 chars");
-      else {
-        try {
-          const u = new URL(ustr);
-          if (u.protocol !== "https:" || u.username || u.password) errors.push("url must be https with no credentials");
-          if (/^(localhost|.*\.local)$/i.test(u.hostname)) errors.push("url host is private/local");
-          if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) errors.push("url host is private/local");
-        } catch { errors.push("url is not a valid URL"); }
-      } }
+    if (claim.url !== undefined) {
+      const urlErr = claimUrlError(claim.url);
+      if (urlErr) errors.push(urlErr);
     }
     const claimStr = JSON.stringify(claim);
     if (/BEGIN [A-Z ]*PRIVATE KEY|(?:api[_-]?key|password|secret|token)\s*[:=]\s*\S{8,}/i.test(claimStr)) errors.push("secret-like content refused");
@@ -120,24 +184,68 @@ function run() {
   }
 
   const valid = errors.length === 0;
-  const result = { valid, name: name, errors, warnings, digest_present: digestPresent, registers_nothing: true };
+
+  let ownership = { status: "skipped", reason: "not-requested" };
+  if (args.checkOwnership) {
+    if (!claim || typeof claim !== "object" || Array.isArray(claim)) {
+      ownership = { status: "skipped", reason: "no-claim" };
+    } else if (!isValidName(claim.name)) {
+      ownership = { status: "skipped", reason: "invalid-name" };
+    } else if (claim.url === undefined) {
+      ownership = { status: "skipped", reason: "no-url" };
+    } else {
+      const urlErr = claimUrlError(claim.url);
+      if (urlErr) {
+        ownership = { status: "skipped", reason: "invalid-url" };
+      } else if (isPrivateIpLiteralUrl(claim.url)) {
+        ownership = { status: "skipped", reason: "invalid-url" };
+      } else {
+        ownership = await checkOwnership(claim.name, claim.url);
+      }
+    }
+  }
+
+  if (args.checkOwnership && ownership.status !== "verified") {
+    warnings.push(ownershipWarning(ownership, name));
+  }
+
+  const result = { valid, name: name, errors, warnings, digest_present: digestPresent, registers_nothing: true, ownership };
+
+  if (args.jsonOut) {
+    try {
+      fs.writeFileSync(args.jsonOut, JSON.stringify(result));
+    } catch (e) {
+      console.error("io error: cannot write json output");
+      process.exit(2);
+    }
+  }
 
   if (args.json) {
     console.log(JSON.stringify(result));
   } else {
-    const esc = s => String(s).replace(/`/g, "\\`").replace(/@/g, "@\u200b");
-    const errs = errors.slice(0,20);
-    const warns = warnings.slice(0,20);
+    const esc = (s) => String(s).replace(/`/g, "\\`").replace(/@/g, "@\u200b");
+    const errs = errors.slice(0, 20);
+    const warns = warnings.slice(0, 20);
     let md = `# DotShip claim triage: ${valid ? "VALID" : "INVALID"}\n\n`;
     if (name) md += `Name: ${esc(name)}\n\n`;
-    if (errs.length) { md += "Errors:\n"; for (const e of errs) md += `- ${esc(e)}\n`; }
-    if (warns.length) { md += "\nWarnings:\n"; for (const w of warns) md += `- ${esc(w)}\n`; }
+    md += ownershipLine(ownership) + "\n\n";
+    if (errs.length) {
+      md += "Errors:\n";
+      for (const e of errs) md += `- ${esc(e)}\n`;
+    }
+    if (warns.length) {
+      md += "\nWarnings:\n";
+      for (const w of warns) md += `- ${esc(w)}\n`;
+    }
     md += "\n---\nAutomation registers nothing; human review decides. verify_bundle still required.\n";
     if (md.length > 4000) md = md.slice(0, 4000);
     console.log(md);
   }
 
-  process.exit(valid ? 0 : 1);
+  process.exitCode = valid ? 0 : 1;
 }
 
-run();
+run().catch((error) => {
+  console.error("tool error: " + (error && error.message ? error.message : "unknown error"));
+  process.exit(2);
+});
