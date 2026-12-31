@@ -19,15 +19,14 @@ jobs:
         env:
           ISSUE_BODY: ${{ github.event.issue.body }}
         run: printf '%s' "$ISSUE_BODY" > issue-body.txt
-      - name: Run triage (markdown)
+      - name: Run triage (markdown + verdict JSON)
         id: triage
         run: |
           set +e
-          node bin/claim-triage.mjs --issue-body-file issue-body.txt --registry registry.json > comment.md
+          node bin/claim-triage.mjs --issue-body-file issue-body.txt --registry registry.json --check-ownership --json-out verdict.json > comment.md
           rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           if [ "$rc" = "2" ]; then echo "triage tool error (exit 2)"; exit 2; fi
-          node bin/claim-triage.mjs --issue-body-file issue-body.txt --registry registry.json --json > verdict.json
           exit 0
       - name: Comment
         env:
@@ -41,8 +40,17 @@ jobs:
         run: |
           gh label create claim-valid --force || true
           gh label create claim-invalid --force || true
-          if grep -q '"valid":true' verdict.json; then
+          gh label create claim-ownership-verified --force || true
+          read -r VALID OWN <<EOF
+          $(node -e 'const v=JSON.parse(require("fs").readFileSync("verdict.json","utf8"));console.log((v.valid===true)+" "+((v.ownership||{}).status==="verified"))')
+          EOF
+          if [ "$VALID" = "true" ]; then
             gh issue edit "$ISSUE_NUMBER" --add-label claim-valid --remove-label claim-invalid || true
           else
             gh issue edit "$ISSUE_NUMBER" --add-label claim-invalid --remove-label claim-valid || true
+          fi
+          if [ "$OWN" = "true" ]; then
+            gh issue edit "$ISSUE_NUMBER" --add-label claim-ownership-verified || true
+          else
+            gh issue edit "$ISSUE_NUMBER" --remove-label claim-ownership-verified || true
           fi
