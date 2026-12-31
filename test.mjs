@@ -107,5 +107,27 @@ try {
     { name: "janes-bakery", template: "tool", url: "https://example.com/" + "a".repeat(2100) },
   ]) { const r = await rpc("tools/call", { name: "claim_request", arguments: args });
     assert.equal(r.result.structuredContent.submission, null, JSON.stringify(args).slice(0,80)); }
-  console.log("ALL TESTS PASS (44 assertions groups)");
+  const ld = await rpc("tools/call", { name: "list_devices", arguments: {} });
+  assert.equal(ld.result.structuredContent.devices.length, 8);
+  const sw = ld.result.structuredContent.devices.find(d=>d.handle==="switch.dotship");
+  assert.deepEqual(sw.actions, ["status","capabilities"]);
+  const cb = ld.result.structuredContent.devices.find(d=>d.handle==="chromebook.dotship");
+  assert.ok(cb.actions.includes("restart"));
+  assert.ok(!ld.result.structuredContent.devices.some(d=>d.actions.includes("power")));
+  const st = await rpc("tools/call", { name: "device_status", arguments: { name: "nexbox" } });
+  assert.deepEqual(st.result.structuredContent.actions, ["status","capabilities","play","pause"]);
+  const p1 = await rpc("tools/call", { name: "device_action", arguments: { name: "switch", action: "power" } });
+  assert.match(p1.error.message, /not declared/);
+  const p2 = await rpc("tools/call", { name: "device_action", arguments: { name: "router", action: "play" } });
+  assert.match(p2.error.message, /not declared/);
+  const p3 = await rpc("tools/call", { name: "device_action", arguments: { name: "nexbox", action: "queue-depth" } });
+  assert.match(p3.error.message, /not declared/);
+  const p4 = await rpc("tools/call", { name: "device_action", arguments: { name: "nexbox", action: "play" } });
+  assert.equal(p4.result.structuredContent.result, "pending-approval");
+  assert.match(p4.result.structuredContent.note, /nothing executed/i);
+  const p5 = await rpc("tools/call", { name: "device_action", arguments: { name: "chromebook", action: "queue-depth" } });
+  assert.equal(p5.result.structuredContent.result, "read-only");
+  const p6 = await rpc("tools/call", { name: "device_action", arguments: { name: "chromebook", action: "frobnicate" } });
+  assert.match(p6.error.message, /not allowlisted/);
+  console.log("ALL TESTS PASS (45 assertions groups)");
 } finally { srv.kill(); }

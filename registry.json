@@ -760,7 +760,7 @@
    "desc": "Hours, services, directions, reviews."
   }
  ],
- "updated": "2026-12-28",
+ "updated": "2026-12-31",
  "version": 1,
  "connectors": [
   {
@@ -911,6 +911,14 @@
     "DVD ripping + encode queue",
     "ClickFree vault host"
    ],
+   "actions": [
+    "status",
+    "capabilities",
+    "queue-depth",
+    "eject",
+    "sync",
+    "restart"
+   ],
    "connector": "MCP / HomeRelay",
    "wantprompt_tools": [
     "proof + CI-gate checks",
@@ -933,6 +941,12 @@
     "Jellyfin client",
     "Wired gigabit endpoint"
    ],
+   "actions": [
+    "status",
+    "capabilities",
+    "play",
+    "pause"
+   ],
    "connector": "DLNA / Jellyfin client",
    "wantprompt_tools": [
     "media prompts"
@@ -954,6 +968,10 @@
     "Photo source",
     "Auth approvals"
    ],
+   "actions": [
+    "status",
+    "capabilities"
+   ],
    "connector": "Tailscale-private",
    "wantprompt_tools": [
     "mobile prompts"
@@ -973,6 +991,10 @@
     "Wired bridge leg",
     "Wi-Fi coverage"
    ],
+   "actions": [
+    "status",
+    "capabilities"
+   ],
    "connector": "Network (private admin)",
    "wantprompt_tools": [],
    "francobase_keys": [
@@ -989,6 +1011,10 @@
    "capabilities": [
     "Gigabit wired legs",
     "Spare ports for new devices"
+   ],
+   "actions": [
+    "status",
+    "capabilities"
    ],
    "connector": "Network (unmanaged)",
    "wantprompt_tools": [],
@@ -1007,6 +1033,12 @@
     "DLNA playback",
     "USB playback"
    ],
+   "actions": [
+    "status",
+    "capabilities",
+    "play",
+    "pause"
+   ],
    "connector": "DLNA",
    "wantprompt_tools": [],
    "francobase_keys": [
@@ -1023,6 +1055,11 @@
    "capabilities": [
     "Movie vault",
     "Cold archive sync"
+   ],
+   "actions": [
+    "status",
+    "capabilities",
+    "sync"
    ],
    "connector": "HomeRelay / hub-attached",
    "wantprompt_tools": [],
@@ -1041,6 +1078,11 @@
    "capabilities": [
     "Vault mirror",
     "Offline copy"
+   ],
+   "actions": [
+    "status",
+    "capabilities",
+    "sync"
    ],
    "connector": "Hub-attached",
    "wantprompt_tools": [],
