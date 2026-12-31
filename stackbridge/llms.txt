@@ -3,7 +3,7 @@
 Free static registry/contract; no server, accounts, or charges; Pro later (held).
 Site: https://jarrenmopar-star.github.io/dotship/stackbridge/
 agent.json: https://jarrenmopar-star.github.io/dotship/stackbridge/agent.json
-Capabilities: shared-contract, registry-of-core-five, health-audit-cli
+Capabilities: shared-contract, registry-of-core-five, health-audit-cli, mcp-server, registry-diff, endpoint-probe, health-aware-routing, alert-monitor (local stdio, read-only: stack_systems/route/audit/digest/health/status/diff/probe/alert)
 Endpoints: {"registry": "https://jarrenmopar-star.github.io/dotship/stackbridge/registry.json", "hosted_api": null}
 
 ## The stack (all free tier, cross-linked)

@@ -1,0 +1,22 @@
+{
+ "name": "FrancoBuilder",
+ "version": "3.0-demo",
+ "description": "Public sealed-brief validator demo for FrancoBuilder v3. Free, no charges, nothing executes on the demo page; full builder runs locally against your own repo and model keys.",
+ "url": "https://jarrenmopar-star.github.io/dotship/francobuilder/",
+ "free_tier": "Free public demo; paid tier held, nothing charged",
+ "capabilities": [
+  "sealed-brief-validation",
+  "deliverables-allowlist",
+  "placeholder-rejection",
+  "secret-pattern-rejection",
+  "path-escape-rejection"
+ ],
+ "endpoints": {
+  "demo": "https://jarrenmopar-star.github.io/dotship/francobuilder/",
+  "checker": "https://jarrenmopar-star.github.io/dotship/francobuilder/brief_check.py",
+  "sample_brief": "https://jarrenmopar-star.github.io/dotship/francobuilder/sample-brief.md",
+  "hosted_api": null
+ },
+ "llms_txt": "https://jarrenmopar-star.github.io/dotship/francobuilder/llms.txt",
+ "honesty": "Demo only. No hosted builder, user, revenue, or benchmark claims."
+}

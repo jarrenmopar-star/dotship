@@ -15,7 +15,7 @@
   "hosted_api": null
  },
  "llms_txt": "https://jarrenmopar-star.github.io/dotship/homerelay/llms.txt",
- "honesty": "Endpoints listed only where live-verified 2026-12-29 or explicitly marked staged/not-yet-live. No user, revenue, or benchmark claims.",
+ "honesty": "Endpoints listed only where live-verified 2026-12-30 or explicitly marked staged/not-yet-live. No user, revenue, or benchmark claims.",
  "stack": [
   {
    "name": "WantPrompt",

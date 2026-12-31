@@ -1,0 +1,15 @@
+# FrancoBuilder — public test demo
+> Sealed-brief validator demo for FrancoBuilder v3 (compounding evolutionary builder, harness-first: sealed brief in, code out, tests decide). Free demo, no charges, nothing executes on this page. The full builder runs locally against your own repo and model keys.
+- Demo: https://jarrenmopar-star.github.io/dotship/francobuilder/
+- agent.json: https://jarrenmopar-star.github.io/dotship/francobuilder/agent.json
+- Checker (Python 3, stdlib only): https://jarrenmopar-star.github.io/dotship/francobuilder/brief_check.py
+- Sample brief: https://jarrenmopar-star.github.io/dotship/francobuilder/sample-brief.md
+Required brief shape: `# Objective`, `## Deliverables` (backtick paths — the only files the model may write), `## Acceptance` with test command in backticks. Placeholders, secret-looking values, and escaping paths are rejected.
+Honesty: demo only — no hosted builder, no user/revenue/benchmark claims; paid tier held, nothing charged.
+## Stack (core five + StackBridge, free tier permanent, paid held)
+- WantPrompt: https://wantprompt.com/ | agent.json https://wantprompt.com/agent.json | llms.txt https://wantprompt.com/llms.txt | 56 MCP tools (47 free, no auth); 120 prompts free library
+- DotShip: https://jarrenmopar-star.github.io/dotship/ | agent.json https://jarrenmopar-star.github.io/dotship/agent.json | llms.txt https://jarrenmopar-star.github.io/dotship/llms.txt | Free builder namespace, 45 claims (12 founder/25 seed/8 devices, 0 external — seed is not adoption); nothing charged
+- FrancoBase: https://francobase-render.onrender.com/health | MIT self-host free; hosted Pro waitlist-only, no checkout
+- ProofShip: https://jarrenmopar-star.github.io/proofship/ | agent.json https://jarrenmopar-star.github.io/proofship/agent.json | llms.txt https://jarrenmopar-star.github.io/proofship/llms.txt | Free local CLI, BYOK/free-tier models; no paid plan live
+- HomeRelay: https://jarrenmopar-star.github.io/dotship/homerelay/ | Local pattern only, not hosted; no charges
+- StackBridge: https://jarrenmopar-star.github.io/dotship/stackbridge/ | agent.json https://jarrenmopar-star.github.io/dotship/stackbridge/agent.json | llms.txt https://jarrenmopar-star.github.io/dotship/stackbridge/llms.txt | Free static registry/contract; no server, accounts, or charges
