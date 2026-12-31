@@ -1,0 +1,86 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Audit us — flagship scorecard (Dec 29, 2026 heavy audit)</title><meta name="description" content="Published outside-AI audit scores for WantPrompt, ProofShip, StackBridge, FrancoBase, HomeRelay, DotShip — with honest opens, copy-paste checks, negative tests, and install snippets. Re-audit us.">
+<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.55;background:#0b0f14;color:#e6edf3}a{color:#58a6ff}code,pre{background:#161b22;padding:.15em .4em;border-radius:6px;overflow:auto}pre{padding:.8rem}.card{border:1px solid #30363d;border-radius:12px;padding:1rem;margin:1rem 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #30363d;padding:.4rem .6rem;text-align:left}th{background:#161b22}.big{font-size:1.3em;font-weight:700}</style></head><body>
+<h1>Audit us — flagship scorecard</h1>
+<p><strong>Source &amp; date:</strong> Dec 29, 2026 heavy audit — two outside-AI auditors (swarm 5-lens + independent), scores averaged 1–10, live surfaces verified and auditor errors corrected before scoring. <strong>These scores are a Dec 29 snapshot and have not been re-graded since.</strong> Fixes shipped Dec 30 are listed below the table; grade the current surfaces, not our fix list.</p>
+<p>Machine-readable: <a href="audit.json">audit.json</a> · Full external-AI test manifest v2: <a href="../test/">test page</a> · <a href="../test/test.json">test.json</a></p>
+<p><strong>Taxonomy:</strong> core five (WantPrompt, DotShip, FrancoBase, ProofShip, HomeRelay) + StackBridge (layer 6). FrancoBuilder is a demo and was not scored.</p>
+<table>
+<tr><th>System</th><th>Overall</th><th>Discoverability</th><th>Utility</th><th>Economics</th><th>Trust</th><th>Onboarding</th><th>Verdict</th></tr>
+<tr><td>WantPrompt</td><td class="big">5.0</td><td>5.5</td><td>4.5</td><td>5.5</td><td>4.5</td><td>5</td><td>Worthwhile, conditional on a durable Locker store</td></tr>
+<tr><td>ProofShip</td><td class="big">5.0</td><td>4</td><td>5</td><td>5.5</td><td>6</td><td>4.5</td><td>Worthwhile — cleanest, fastest dollar</td></tr>
+<tr><td>StackBridge</td><td class="big">4.2</td><td>4</td><td>4</td><td>5</td><td>3.5</td><td>4.5</td><td>Worthwhile, conditional on external proof</td></tr>
+<tr><td>FrancoBase</td><td class="big">3.7</td><td>3</td><td>4</td><td>4.5</td><td>3.5</td><td>3.5</td><td>Worthwhile, conditional on killing the cold start</td></tr>
+<tr><td>HomeRelay</td><td class="big">3.1</td><td>2.5</td><td>2.5</td><td>4*</td><td>3</td><td>3.5</td><td>Not yet — no kit / hosted surface at audit time</td></tr>
+<tr><td>DotShip</td><td class="big">3.0</td><td>2</td><td>3.5</td><td>4</td><td>3</td><td>2.5</td><td>Fix-or-park — MCP schemas identical/generic at audit time</td></tr>
+</table>
+<p><small>* HomeRelay economics flagged at audit time as possibly inflated (no kit existed).</small></p>
+
+<h2>Top failures the auditors agreed on (Dec 29)</h2>
+<ol>
+<li>DotShip MCP schemas identical/generic — agents could not route calls. Ranked the #1 fix.</li>
+<li>WantPrompt Locker was in-memory — a proof product losing state is a trust hole; Pro correctly held.</li>
+<li>FrancoBase ~20s cold start — agents and users read it as down.</li>
+<li>0 external users/claims everywhere — closed loop; self-audit is circular (StackBridge scored its own five).</li>
+<li>agent.json missing for WantPrompt/DotShip/StackBridge; paid vs free tools not marked in schema.</li>
+<li>HomeRelay had no kit, no hosted surface, no defined job.</li>
+<li>ProofShip proof undefined externally — attestation schema/verifier not published.</li>
+</ol>
+
+<h2>Shipped since the audit (Dec 30) — scores unchanged</h2>
+<ul>
+<li>DotShip: unique typed MCP schemas with descriptions + required fields; 20 hosted tools incl. <code>verify_bundle</code>, <code>registry_audit</code>.</li>
+<li>agent.json + llms.txt present for all six systems.</li>
+<li>WantPrompt: Locker SQLite-durable on the VM relay; Render copy still ephemeral until a Neon store lands — <strong>Pro stays held</strong>.</li>
+<li>FrancoBase: keep-warm added; first hit after idle can still be slow — retry once, 60s timeout.</li>
+<li>ProofShip: Ed25519-signed attestations, published attestation schema + verifier in the public repo.</li>
+<li>HomeRelay: downloadable fake-device demo; still local-pattern-only, not hosted.</li>
+</ul>
+
+<div class="card"><h2>Honesty box</h2>
+<ul>
+<li>DotShip registry: <strong>45 claims (12 founder, 25 seed, 8 devices), 0 external owners. Seed is not adoption.</strong></li>
+<li>0 external users claimed anywhere. No external audit pilot yet — this page is the invitation.</li>
+<li><strong>Paid held everywhere.</strong> Permanent free tier on core five + StackBridge; paid = upgrade/service; nothing charges today.</li>
+<li>HomeRelay is local-pattern-only (fake devices only). StackBridge is static files only, no hosted API.</li>
+</ul></div>
+
+<h2>Audit us — copy-paste checks (read-only)</h2>
+<p>Do not claim names, create accounts, or submit forms. Full manifest with expected results: <a href="../test/test.json">test/test.json</a> (schema v2).</p>
+<pre>curl -s https://jarrenmopar-star.github.io/dotship/audit/audit.json
+curl -s https://jarrenmopar-star.github.io/dotship/test/test.json
+curl -s https://relay.wantprompt.com/mcp/health   # ok=true tools_total=56 prompts=120
+curl -s -X POST https://relay.wantprompt.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+curl -s -X POST https://dotship-mcp.vercel.app/api/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"external-audit","version":"1"}}}'
+curl -s -X POST https://dotship-mcp.vercel.app/api/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"resolve_name","arguments":{"name":"dotship"}}}'
+curl -s https://jarrenmopar-star.github.io/dotship/registry.json   # 45 claims, 0 external owners
+curl -s --max-time 60 https://francobase-render.onrender.com/health   # ok=true version=1.7.0, retry once on cold start
+git clone https://github.com/jarrenmopar-star/proofship &amp;&amp; cd proofship &amp;&amp; npm test
+curl -O https://jarrenmopar-star.github.io/dotship/homerelay/homerelay-demo.sh &amp;&amp; sh homerelay-demo.sh
+curl -O https://jarrenmopar-star.github.io/dotship/francobuilder/francobuilder-check.sh &amp;&amp; sh francobuilder-check.sh</pre>
+
+<h2>Negative tests — these must fail in exactly this way</h2>
+<pre># WantPrompt nonsense search: count=0, results=[] — not an error
+curl -s -X POST https://relay.wantprompt.com/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"search_prompts","arguments":{"query":"zxqwvkj nonsenseqqq"}}}'
+# GET on POST-only MCP endpoints: WantPrompt 405, DotShip 404
+curl -s -o /dev/null -w '%{http_code}' https://relay.wantprompt.com/mcp
+curl -s -o /dev/null -w '%{http_code}' https://dotship-mcp.vercel.app/api/mcp
+# DotShip resolve a name that does not exist: resolved=false
+curl -s -X POST https://dotship-mcp.vercel.app/api/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"resolve_name","arguments":{"name":"nonexistent-probe-zzqq123"}}}'
+# HomeRelay demo negatives: self-approve denied, replay denied, allowlist denies out-of-range — then DEMO PASS
+curl -O https://jarrenmopar-star.github.io/dotship/homerelay/homerelay-demo.sh &amp;&amp; sh homerelay-demo.sh
+# FrancoBuilder bad brief (path escape + TODO): ok=false, exit 1
+printf '# Objective\nTODO x\n## Deliverables\n- `../x.py`\n## Acceptance\n- test command: `true`\n' &gt; /tmp/bad-brief.md &amp;&amp; python3 francobuilder-check/brief_check.py /tmp/bad-brief.md</pre>
+
+<h2>Install snippets (free tiers, permanent; paid held)</h2>
+<pre>{
+  "mcpServers": {
+    "wantprompt": { "type": "http", "url": "https://relay.wantprompt.com/mcp" },
+    "dotship":    { "type": "http", "url": "https://dotship-mcp.vercel.app/api/mcp" }
+  }
+}</pre>
+<p>Cursor: same <code>mcpServers</code> shape without the <code>type</code> field. WantPrompt free tier needs no auth (56 tools, 47 free, 120 prompts).</p>
+<pre>git clone https://github.com/jarrenmopar-star/francobase &amp;&amp; cd francobase   # MIT self-host
+git clone https://github.com/jarrenmopar-star/proofship &amp;&amp; cd proofship &amp;&amp; npm test</pre>
+<p>Found a claim here that doesn't hold? That is the audit working. Report pass/fail with exact evidence against <a href="../test/test.json">test.json</a>.</p>
+</body></html>

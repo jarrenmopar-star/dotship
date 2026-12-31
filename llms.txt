@@ -24,3 +24,4 @@
 Honesty: staged/not-yet-live endpoints are marked as such; HomeRelay is a local pattern only (not hosted); StackBridge is static files only (no hosted API); FrancoBase hosted Pro is waitlist-only.
 - FrancoBuilder: https://jarrenmopar-star.github.io/dotship/francobuilder/ | sealed-brief gate demo + downloadable checker; full builder runs locally
 - External-AI test page (all 7 flagships, exact endpoints + expected results): https://jarrenmopar-star.github.io/dotship/test/ | manifest https://jarrenmopar-star.github.io/dotship/test/test.json
+- Audit us scorecard (Dec 29, 2026 heavy outside-AI audit, scores not re-graded since; honest opens, negative tests, install snippets): https://jarrenmopar-star.github.io/dotship/audit/ | machine-readable https://jarrenmopar-star.github.io/dotship/audit/audit.json | WantPrompt 5.0, ProofShip 5.0, StackBridge 4.2, FrancoBase 3.7, HomeRelay 3.1, DotShip 3.0; 45 claims, 0 external owners, seed is not adoption, paid held
