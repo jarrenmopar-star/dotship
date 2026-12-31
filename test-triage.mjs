@@ -156,8 +156,121 @@ function assert(cond, msg) {
 // regression: workflow label grep matches compact JSON verdict
 {
   const wf = fs.readFileSync(".github/workflows/claim-triage.yml", "utf8");
-  assert(wf.includes(`grep -q '"valid":true'`), "workflow grep matches JSON.stringify output");
+  assert(wf.includes("verdict.json") && wf.includes("ownership") && !wf.includes("grep -q"), "workflow parses verdict JSON for labels");
   assert(wf.includes("set +e"), "workflow survives invalid-claim exit 1");
+}
+
+function ownClaimBody(extra) {
+  const claim = {
+    name: "triage-test-zz",
+    template: "agent",
+    owner: "me",
+    status: "pending-review",
+    desc: "hi",
+    capabilities: [],
+    ...extra,
+  };
+  return "```json\n" + JSON.stringify(claim) + "\n```\n\nBundle sha256: " + "a".repeat(64) + "\n";
+}
+
+function runFlags(body, extraArgs) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "triage-flags-"));
+  const bodyFile = path.join(dir, "body.txt");
+  fs.writeFileSync(bodyFile, body);
+  const r = spawnSync(process.execPath, [BIN, "--issue-body-file", bodyFile, "--registry", REG, ...extraArgs], { encoding: "utf8" });
+  fs.rmSync(dir, { recursive: true, force: true });
+  return r;
+}
+
+function runOwn(body, { json = false, jsonOut = false } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "triage-own-"));
+  const bodyFile = path.join(dir, "body.txt");
+  fs.writeFileSync(bodyFile, body);
+  const args = ["--issue-body-file", bodyFile, "--registry", REG, "--check-ownership"];
+  if (json) args.push("--json");
+  if (jsonOut) args.push("--json-out", path.join(dir, "verdict.json"));
+  const r = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });
+  let out = null;
+  if (jsonOut) {
+    try {
+      out = JSON.parse(fs.readFileSync(path.join(dir, "verdict.json"), "utf8"));
+    } catch (e) {
+      out = null;
+    }
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+  return { ...r, out };
+}
+
+// --check-ownership + no-url claim
+{
+  const body = ownClaimBody({});
+  const r = runOwn(body, { jsonOut: true });
+  const j = r.out;
+  assert(r.status === 0, "no-url exit0");
+  assert(j && j.valid === true, "no-url valid true");
+  assert(j && j.ownership && j.ownership.status === "skipped" && j.ownership.reason === "no-url", "no-url ownership skipped/no-url");
+  assert(j && j.warnings.some((w) => w === "ownership not verified: no url in claim"), "no-url warning present");
+  assert(r.stdout.includes("Ownership: SKIPPED (no-url)"), "no-url markdown Ownership line");
+  assert(r.stdout.includes("ownership not verified: no url in claim"), "no-url markdown warning");
+}
+
+// --check-ownership + private-IP url (existing URL error, no fetch)
+{
+  const body = ownClaimBody({ url: "https://10.0.0.1/x" });
+  const r = runOwn(body, { json: true });
+  const j = JSON.parse(r.stdout);
+  assert(r.status === 1, "private ip exit1");
+  assert(j.valid === false, "private ip invalid");
+  assert(j.ownership && j.ownership.status === "skipped" && j.ownership.reason === "invalid-url", "private ip ownership skipped/invalid-url");
+  assert(j.errors.some((e) => /private|local/i.test(e)), "private ip existing url error");
+}
+
+// --json-out writes parseable JSON equal to --json verdict fields
+{
+  const body = ownClaimBody({});
+  const a = runOwn(body, { json: true });
+  const b = runOwn(body, { jsonOut: true });
+  const ja = JSON.parse(a.stdout);
+  assert(b.out && ja && JSON.stringify(ja) === JSON.stringify(b.out), "json-out equals json");
+  assert(b.out && b.out.ownership && b.out.ownership.status === "skipped" && b.out.ownership.reason === "no-url", "json-out ownership present");
+}
+
+// without --check-ownership ownership is skipped/not-requested
+{
+  const body = ownClaimBody({ url: "https://example.com" });
+  const r = runFlags(body, ["--json"]);
+  const j = JSON.parse(r.stdout);
+  assert(r.status === 0 && j.valid === true, "without flag valid");
+  assert(j.ownership && j.ownership.status === "skipped" && j.ownership.reason === "not-requested", "without flag ownership not-requested");
+  const m = runFlags(body, []);
+  assert(m.stdout.includes("Ownership: SKIPPED (not-requested)"), "without flag markdown");
+}
+
+// invalid name with --check-ownership is skipped/invalid-name without fetching
+{
+  const body = ownClaimBody({ name: "A", url: "https://example.com" });
+  const r = runOwn(body, { json: true });
+  const j = JSON.parse(r.stdout);
+  assert(r.status === 1 && j.valid === false, "invalid name exit1");
+  assert(j.ownership && j.ownership.status === "skipped" && j.ownership.reason === "invalid-name", "invalid name ownership skipped/invalid-name");
+}
+
+// --json-out write failure exits 2 without a verdict on stdout
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "triage-out-"));
+  const blocker = path.join(dir, "blocker");
+  fs.writeFileSync(blocker, "x");
+  const bodyFile = path.join(dir, "body.txt");
+  fs.writeFileSync(bodyFile, ownClaimBody({}));
+  const r = spawnSync(
+    process.execPath,
+    [BIN, "--issue-body-file", bodyFile, "--registry", REG, "--check-ownership", "--json-out", path.join(blocker, "verdict.json")],
+    { encoding: "utf8" }
+  );
+  fs.rmSync(dir, { recursive: true, force: true });
+  assert(r.status === 2, "json-out write failure exit2");
+  assert(!/"valid"/.test(r.stdout), "json-out write failure no verdict on stdout");
 }
 
 console.log(`PASS ${passed}`);

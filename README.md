@@ -13,3 +13,10 @@ preview/check -> download `registry/<name>.json` claim file -> submit as PR -> h
 
 ## Claim triage
 Automation validates claim_request issues fail-closed and comments a verdict + label; it never registers, merges, closes, or approves. Run locally: `node bin/claim-triage.mjs --issue-body-file <path> --registry registry.json`. Tests: `node test-triage.mjs`.
+
+### Ownership proof
+With `--check-ownership`, triage fetches the claimant's `url` (SSRF-hardened: HTTPS only, no credentials or non-443 ports, public IP literals only, all DNS answers public, redirects re-validated, per-response byte and total-deadline caps) and checks the final HTML for a link back to the canonical tenant URL. Add this link on your claimed page:
+
+`<a href="https://jarrenmopar-star.github.io/dotship/tenant.html?name=YOUR-NAME">DotShip</a>`
+
+If the page does not contain that link or cannot be checked, the verdict warns and does not add `claim-ownership-verified`; ownership never changes structural validity, the exit code, or auto-invalidation/auto-registration. Ownership is a trust signal for human review. JSON output includes an `ownership` object (`verified`/`not-found`/`unreachable`/`skipped` with a short reason); `--json-out <path>` writes the same JSON verdict to a file. Tests: `node test-ownership.mjs` and `node test-triage.mjs` (no network).
