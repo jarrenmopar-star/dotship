@@ -1,0 +1,16 @@
+name: Surface check
+on:
+  schedule:
+    - cron: "47 14 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  surface-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Checker unit tests (offline)
+        run: python3 -m unittest discover -s bin -p 'test_*.py' -v
+      - name: Live surface drift check
+        run: python3 bin/dotship_surface_check.py
