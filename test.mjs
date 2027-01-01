@@ -8,7 +8,7 @@ try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
   const health = await (await fetch(base + "/health")).json(); assert.equal(health.ok, true);
   const init = await rpc("initialize", { protocolVersion: "2025-03-26" }); assert.equal(init.result.serverInfo.name, "dotship");
-  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 20);
+  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 21);
   const free = await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } }); assert.equal(free.result.structuredContent.available, true);
   const taken = await rpc("tools/call", { name: "check_name", arguments: { name: "wantprompt" } }); assert.equal(taken.result.structuredContent.available, false);
   const bad = await rpc("tools/call", { name: "check_name", arguments: { name: "NO WAY!" } }); assert.equal(bad.result.structuredContent.available, false);
@@ -146,5 +146,35 @@ try {
   assert.match(a5.error.message, /Unknown device/);
   const rt = ld.result.structuredContent.devices.find(d=>d.name==="router");
   assert.deepEqual(rt.aliases, ["ea9500"]);
-  console.log("ALL TESTS PASS (51 assertions groups)");
+  // v2.4.0: batch check_names + device-name protection + hardening
+  const bn = await rpc("tools/call", { name: "check_names", arguments: { names: ["janes-bakery","JANES-BAKERY","wantprompt","router","ea9500","fresh-name-x"] } });
+  assert.deepEqual(bn.result.structuredContent.summary, { requested:6, unique:5, available:2, unavailable:3 });
+  assert.deepEqual(bn.result.structuredContent.available, ["janes-bakery","fresh-name-x"]);
+  assert.equal(bn.result.structuredContent.results.find(r=>r.name==="router").reason, "Reserved for a registered device.");
+  const bn26 = await rpc("tools/call", { name: "check_names", arguments: { names: Array.from({length:26},(_,i)=>"name-"+i) } });
+  assert.match(bn26.error.message, /at most 25/);
+  const bnBad = await rpc("tools/call", { name: "check_names", arguments: { names: ["ok-name", 42] } });
+  assert.match(bnBad.error.message, /must all be strings/);
+  const bnEmpty = await rpc("tools/call", { name: "check_names", arguments: { names: [] } });
+  assert.match(bnEmpty.error.message, /non-empty/);
+  for (const dn of ["router","ea9500","switch","gs605","bluray","lg-bpm53","chromebook","t-key"]) {
+    const dc = await rpc("tools/call", { name: "check_name", arguments: { name: dn } });
+    assert.equal(dc.result.structuredContent.available, false, dn);
+    assert.equal(dc.result.structuredContent.reason, "Reserved for a registered device.", dn);
+  }
+  const sc0 = await rpc("tools/call", { name: "search_capability", arguments: { capability: "  " } });
+  assert.deepEqual(sc0.result.structuredContent, { capability:"", matches:[] });
+  const rAt = await rpc("tools/call", { name: "resolve_name", arguments: { name: "@wantprompt" } });
+  assert.equal(rAt.result.structuredContent.resolved, true);
+  const rDot = await rpc("tools/call", { name: "resolve_name", arguments: { name: "WantPrompt.dotship" } });
+  assert.equal(rDot.result.structuredContent.resolved, true);
+  const vAt = await rpc("tools/call", { name: "verify_name", arguments: { name: "@wantprompt" } });
+  assert.equal(vAt.result.structuredContent.name, "wantprompt");
+  const ccBad = await rpc("tools/call", { name: "connector_config", arguments: { connector: "Cursor", endpoint: "https://192.168.1.5/mcp" } });
+  assert.match(ccBad.error.message, /private\/local/);
+  const ccHttp = await rpc("tools/call", { name: "connector_config", arguments: { connector: "Cursor", endpoint: "http://example.com/mcp" } });
+  assert.match(ccHttp.error.message, /https/);
+  const ccOk = await rpc("tools/call", { name: "connector_config", arguments: { connector: "Cursor", endpoint: "https://example.com/mcp" } });
+  assert.equal(ccOk.result.structuredContent.config.mcpServers.dotship.url, "https://example.com/mcp");
+  console.log("ALL TESTS PASS (57 assertions groups)");
 } finally { srv.kill(); }

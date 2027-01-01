@@ -30,12 +30,12 @@ a{color:var(--acc)}
 <h1>One name for you,<br><em>your agent, and your house.</em></h1>
 <p class="sub">Free human page + agent card + MCP endpoint + device registry in ONE claimed name. Rivals charge $9–10/yr for identity only. Pool #2 beside <a href="https://wantprompt.com">WantPrompt</a>. Claim a handle, pick a template, download a generated site, and plug it into 27 MCP clients, builders and automations. No card. Human-reviewed claims. Nothing charged on this page.</p>
 <div class="stats" id="stats"></div>
-<div><span class="pill">Free claim</span><span class="pill">12 templates</span><span class="pill">27 connectors</span><span class="pill">20 MCP tools</span><span class="pill">Agent-readable</span></div>
+<div><span class="pill">Free claim</span><span class="pill">12 templates</span><span class="pill">27 connectors</span><span class="pill">16 MCP tools</span><span class="pill">Agent-readable</span></div>
 
 <div class="grid" style="margin-top:8px">
 <div class="tile"><span class="tag">layer 1 · human</span><b>Your page</b><p>12 templates, generated site you own and can export anytime.</p></div>
 <div class="tile"><span class="tag">layer 2 · agent</span><b>Agent card</b><p>agent.json + agent-card.json + llms.txt so agents can read you.</p></div>
-<div class="tile"><span class="tag">layer 3 · mcp</span><b>MCP endpoint</b><p>20 tools, 27 connector configs — Claude to Home Assistant.</p></div>
+<div class="tile"><span class="tag">layer 3 · mcp</span><b>MCP endpoint</b><p>21 tools, 27 connector configs — Claude to Home Assistant.</p></div>
 <div class="tile"><span class="tag">layer 4 · house</span><b>Device registry</b><p>Name your devices; public name, private door.</p></div></div>
 <p class="mut" style="font-size:14px">One claim gets all four layers. Free, human-reviewed, nothing charged on this page.</p>
 <section class="card" id="claim"><h2 style="margin-top:0">Check your name</h2>
@@ -65,8 +65,8 @@ a{color:var(--acc)}
 <div class="tile"><b>Meta tag generator</b><p>Title + description tags for your site.</p><input id="metaIn" placeholder="Site title" style="margin-top:10px"><pre id="metaOut" style="margin-top:8px"></pre></div>
 </div></section>
 
-<section class="card" id="agents"><h2 style="margin-top:0">For AI agents — 20 MCP tools</h2>
-<p class="mut"><code>check_name</code> · <code>suggest_names</code> · <code>score_name</code> · <code>list_templates</code> · <code>get_template</code> · <code>list_registry</code> · <code>preview_claim</code> · <code>validate_claim</code> · <code>list_connectors</code> · <code>connector_config</code> · <code>list_devices</code> · <code>device_status</code> · <code>device_action</code> (approval-gated) · <code>resolve_name</code> · <code>verify_name</code> · <code>search_capability</code> — all 20 MCP tools named above. an agent can find a free name, score it, pick a template and prepare a claim for its human in one pass. Claims are never auto-registered.</p>
+<section class="card" id="agents"><h2 style="margin-top:0">For AI agents — 16 MCP tools</h2>
+<p class="mut"><code>check_name</code> · <code>suggest_names</code> · <code>score_name</code> · <code>list_templates</code> · <code>get_template</code> · <code>list_registry</code> · <code>preview_claim</code> · <code>validate_claim</code> · <code>list_connectors</code> · <code>connector_config</code> · <code>list_devices</code> · <code>device_status</code> · <code>device_action</code> (approval-gated) · <code>resolve_name</code> · <code>verify_name</code> · <code>search_capability</code> — all 16 MCP tools named above. an agent can find a free name, score it, pick a template and prepare a claim for its human in one pass. Claims are never auto-registered.</p>
 <pre id="mcpConfig"></pre><button class="alt" id="copyCfg">Copy MCP config</button>
 <p class="mut" style="font-size:14px">Machine-readable: <a href="llms.txt">llms.txt</a> · <a href=".well-known/agent.json">agent.json</a> · <a href="registry.json">registry.json</a> · <a href="sitemap.xml">sitemap.xml</a></p></section>
 
@@ -81,7 +81,7 @@ a{color:var(--acc)}
 <details><summary>What names get rejected?</summary><p class="mut">Reserved names, taken names, and anything impersonating a brand or person. Names are 3–30 chars, lowercase, single hyphens.</p></details>
 </section>
 
-<footer>DotShip — claim your builder name. Pool #2 beside <a href="https://wantprompt.com">WantPrompt</a> · Registry on <a href="https://github.com/jarrenmopar-star/dotship">GitHub</a> · Free claims reviewed by a human · Nothing is charged on this page. · <a href="https://glama.ai/mcp/connectors/io.github.jarrenmopar-star/dotship">DotShip on Glama</a></footer>
+<footer>DotShip — claim your builder name. Pool #2 beside <a href="https://wantprompt.com">WantPrompt</a> · Registry on <a href="https://github.com/jarrenmopar-star/dotship">GitHub</a> · Free claims reviewed by a human · Nothing is charged on this page.</footer>
 </div>
 <script>
 let REG={reserved:[],claims:[],templates:[],connectors:[]},current=null;
@@ -124,7 +124,7 @@ $("dlClaim").onclick=()=>{if(!current?.available)return;download(current.name+".
 $("dlAgent").onclick=()=>{if(!current?.available)return;download("agent.json",JSON.stringify({name:current.name,namespace:"dotship",handle:"@"+current.name,template:$("template").value,owner:$("owner").value.trim()},null,2),"application/json");};
 $("dlLlms").onclick=()=>{if(!current?.available)return;download("llms.txt",`# @${current.name}\n> ${$("owner").value.trim()||current.name} on DotShip (${$("template").value} template).\nNamespace: dotship · Handle: @${current.name}\n`,"text/plain");};
 $("dlSite").onclick=()=>{if(!current?.available)return;const t=$("template").value,o=esc($("owner").value.trim()||current.name);
- download(current.name+"-site.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@${current.name} — ${o}</title><meta name="description" content="${o} on DotShip (${t} template). Agent-readable home page."></head><body style="font-family:system-ui;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.6"><h1>@${current.name}</h1><p><strong>${o}</strong></p><p>This is my DotShip ${t} site. Edit this file, put it anywhere on the web, and agents can read it.</p><h2>For AI agents</h2><p>Namespace: dotship · Handle: @${current.name} · Template: ${t}</p><footer><small>Built on DotShip — claim your own name free.</small> · <a href="https://glama.ai/mcp/connectors/io.github.jarrenmopar-star/dotship">DotShip on Glama</a></footer></body></html>`);};
+ download(current.name+"-site.html",`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>@${current.name} — ${o}</title><meta name="description" content="${o} on DotShip (${t} template). Agent-readable home page."></head><body style="font-family:system-ui;max-width:720px;margin:40px auto;padding:0 18px;line-height:1.6"><h1>@${current.name}</h1><p><strong>${o}</strong></p><p>This is my DotShip ${t} site. Edit this file, put it anywhere on the web, and agents can read it.</p><h2>For AI agents</h2><p>Namespace: dotship · Handle: @${current.name} · Template: ${t}</p><footer><small>Built on DotShip — claim your own name free.</small></footer></body></html>`);};
 $("copyCfg").onclick=async()=>{await navigator.clipboard.writeText($("mcpConfig").textContent);$("copyCfg").textContent="Copied";setTimeout(()=>$("copyCfg").textContent="Copy MCP config",1500);};
 fetch("registry.json").then(r=>r.json()).then(j=>{REG=j;render();}).catch(()=>{$("verdict").textContent="Registry failed to load — refresh.";$("verdict").className="bad";});
 </script></body></html>
