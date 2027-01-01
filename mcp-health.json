@@ -1,7 +1,7 @@
 {
  "ok": true,
  "service": "dotship",
- "version": "2.1.0",
+ "version": "2.2.0",
  "tools_total": 20,
  "tools": [
   "check_name",
@@ -27,9 +27,9 @@
  ],
  "mcp_endpoint": "https://dotship-mcp.vercel.app/api/mcp",
  "transport": "streamable-http (POST JSON-RPC; GET returns 404, expected)",
- "commit_sha": "6560f43e4497936640efba564931d1e49238e24b",
- "updated_at": "2026-12-30T18:25:22Z",
- "snapshot": "static snapshot generated 2026-12-30T18:25:22Z from live tools/list; not a live probe \u2014 POST tools/list for live truth",
+ "commit_sha": "20a2fe6a499efe25ac08edd2de1b63c9ef0fbe53",
+ "updated_at": "2027-01-01T02:25:59Z",
+ "snapshot": "static snapshot generated 2027-01-01T02:25:59Z from live tools/list; not a live probe \u2014 POST tools/list for live truth",
  "claims": "45 claims (12 founder / 25 seed / 8 device-registered), 0 external owners \u2014 seed is not adoption",
  "paid": "held; free tier permanent"
 }

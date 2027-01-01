@@ -54,7 +54,7 @@ curl -s -X POST https://relay.wantprompt.com/mcp -H 'Content-Type: application/j
 curl -s -X POST https://dotship-mcp.vercel.app/api/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"external-audit","version":"1"}}}'
 curl -s -X POST https://dotship-mcp.vercel.app/api/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"resolve_name","arguments":{"name":"dotship"}}}'
 curl -s https://jarrenmopar-star.github.io/dotship/registry.json   # 45 claims, 0 external owners
-curl -s --max-time 60 https://francobase-render.onrender.com/health   # ok=true version=1.7.0, retry once on cold start
+curl -s --max-time 60 https://francobase-render.onrender.com/health   # ok=true version=1.8.0, retry once on cold start
 git clone https://github.com/jarrenmopar-star/proofship &amp;&amp; cd proofship &amp;&amp; npm test
 curl -O https://jarrenmopar-star.github.io/dotship/homerelay/homerelay-demo.sh &amp;&amp; sh homerelay-demo.sh
 curl -O https://jarrenmopar-star.github.io/dotship/francobuilder/francobuilder-check.sh &amp;&amp; sh francobuilder-check.sh</pre>

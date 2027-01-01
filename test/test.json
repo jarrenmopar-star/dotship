@@ -2,7 +2,7 @@
  "name": "Flagship external-AI test manifest",
  "schema_version": 2,
  "version": "2026-12-30-v2",
- "generated_at": "2026-12-30T18:25:22Z",
+ "generated_at": "2027-01-01T02:25:59Z",
  "canonical_url": "https://jarrenmopar-star.github.io/dotship/test/test.json",
  "test_page": "https://jarrenmopar-star.github.io/dotship/test/",
  "status_url": "https://jarrenmopar-star.github.io/dotship/test/status.json",
@@ -196,7 +196,7 @@
   {
    "name": "DotShip",
    "taxonomy": "core-five",
-   "version": "2.1.0",
+   "version": "2.2.0",
    "commit_sha": "6560f43e4497936640efba564931d1e49238e24b",
    "deployed_at": "2026-12-30T17:51:35Z",
    "role": "Free builder namespace + registry + hosted MCP (20 tools). 45 claims, 0 external owners \u2014 seed is not adoption. Paid held.",
@@ -268,7 +268,7 @@
     {
      "id": "ds-init",
      "type": "POST",
-     "expect": "serverInfo.name=dotship version=2.1.0",
+     "expect": "serverInfo.name=dotship version=2.2.0",
      "timeout_ms": 15000,
      "retry": 1,
      "last_verified_utc": "2026-12-30T18:25:22Z",
@@ -293,7 +293,7 @@
      "expect_status": 200,
      "expect_json": {
       "$.result.serverInfo.name": "dotship",
-      "$.result.serverInfo.version": "2.1.0"
+      "$.result.serverInfo.version": "2.2.0"
      }
     },
     {
@@ -425,7 +425,7 @@
   {
    "name": "FrancoBase",
    "taxonomy": "core-five",
-   "version": "1.7.0",
+   "version": "1.8.0",
    "commit_sha": null,
    "deployed_at": null,
    "role": "MIT self-host backend (auth/rest/realtime/storage), hosted demo. Paid held.",
@@ -438,7 +438,7 @@
     {
      "id": "fb-health",
      "type": "GET",
-     "expect": "ok=true service=francobase-core version=1.7.0; cold start retry once, 60s timeout this check only",
+     "expect": "ok=true service=francobase-core version=1.8.0; cold start retry once, 60s timeout this check only",
      "timeout_ms": 60000,
      "retry": 1,
      "last_verified_utc": "2026-12-30T18:25:22Z",
@@ -447,7 +447,7 @@
      "expect_json": {
       "$.ok": true,
       "$.service": "francobase-core",
-      "$.version": "1.7.0"
+      "$.version": "1.8.0"
      }
     },
     {
