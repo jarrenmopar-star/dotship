@@ -15,6 +15,8 @@ export function checkName(raw) {
   const name = String(raw || "").trim().toLowerCase();
   if (!NAME_RE.test(name) || name.includes("--") || name.endsWith("-"))
     return { name, available: false, reason: "Use 3-30 chars: lowercase letters, numbers, single hyphens; start with a letter." };
+  if ((registry.devices||[]).some(d => d.name === name || (Array.isArray(d.aliases) && d.aliases.includes(name))))
+    return { name, available: false, reason: "Reserved for a registered device." };
   if (registry.reserved.includes(name))
     return { name, available: false, reason: "Reserved by DotShip." };
   if (registry.claims.some(c => c.name === name))
@@ -22,6 +24,22 @@ export function checkName(raw) {
   return { name, available: true, handle: `@${name}`, path: `/@${name}`, reason: "Available to claim." };
 }
 
+
+// check_names: batch availability (<=25), deduped after normalization.
+function checkNames(names){
+  if(!Array.isArray(names)||names.length===0) throw new Error("check_names requires a non-empty names array");
+  if(names.length>25) throw new Error("check_names accepts at most 25 names");
+  if(names.some(n=>typeof n!=="string")) throw new Error("check_names names must all be strings");
+  const seen=new Set(), results=[];
+  for(const raw of names){ const key=raw.trim().toLowerCase(); if(seen.has(key)) continue; seen.add(key); results.push(checkName(raw)); }
+  const available=results.filter(r=>r.available).map(r=>r.name);
+  return { results, available, summary:{ requested:names.length, unique:results.length, available:available.length, unavailable:results.length-available.length } };
+}
+const normName=raw=>String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+function checkEndpoint(ep){ if(ep===undefined||ep==="") return "<ENDPOINT>"; let u; try{ u=new URL(String(ep)); }catch{ throw new Error("endpoint must be a valid https URL"); }
+  if(u.protocol!=="https:"||u.username||u.password) throw new Error("endpoint must be https with no credentials");
+  if(/^(localhost|.*\.local)$/i.test(u.hostname)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) throw new Error("endpoint host is private/local");
+  return u.toString(); }
 
 // claim_request: bundle -> ready-to-submit packet (prefilled issue URL, PR file, ownership proof). Registers nothing.
 function buildClaimRequest(r, digest){
@@ -191,7 +209,8 @@ function verifyBundle(files, digest, reg, check){
 }
 
 const tools = [
-  { name: "check_name", description: "Check whether a DotShip namespace name is available to claim.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
+  { name: "check_name", description: "Check whether a DotShip namespace name is available to claim. Device names/aliases are protected.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
+  { name: "check_names", description: "Check up to 25 DotShip names in one call: deduped results, available list, summary counts. Device names/aliases are protected.", inputSchema: { type: "object", properties: { names: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 25 } }, required: ["names"] } },
   { name: "list_templates", description: "List the site templates a claim can generate.", inputSchema: { type: "object", properties: {} } },
   { name: "list_registry", description: "List reserved and claimed DotShip names.", inputSchema: { type: "object", properties: {} } },
   { name: "preview_claim", description: "Preview a claim: handle, template and the exact claim file to submit. Does not register the name.", inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: registry.templates.map(t=>t.id) }, owner: { type: "string" } }, required: ["name"] } }
@@ -218,6 +237,7 @@ const tools = [
 
 function callTool(name, args = {}) {
   if (name === "check_name") return checkName(args.name);
+  if (name === "check_names") return checkNames(args.names);
   if (name === "list_templates") return { templates: registry.templates };
   if (name === "list_registry") return { reserved: registry.reserved, claims: registry.claims };
   if (name === "preview_claim") {
@@ -232,7 +252,7 @@ function callTool(name, args = {}) {
   if (name === "validate_claim") { const c=checkName(args.name); const t=registry.templates.some(x=>x.id===args.template); const ownerOk=String(args.owner||"").length<=80; return { valid: c.available&&t&&ownerOk, checks:{ name:c, template:t, ownerLength:ownerOk } }; }
   if (name === "get_template") { const t=registry.templates.find(x=>x.id===args.id); if(!t) throw new Error("Unknown template: "+args.id); return { ...t, outline:["Hero with handle","What it is","For AI agents block","Contact / claim footer"] }; }
   if (name === "list_connectors") return { connectors: registry.connectors || [] };
-  if (name === "connector_config") { const c=(registry.connectors||[]).find(x=>x.name.toLowerCase()===String(args.connector||"").toLowerCase()); if(!c) throw new Error("Unknown connector: "+args.connector); const ep=args.endpoint||"<ENDPOINT>"; return { connector:c.name, type:c.type, how:c.how.replace("<ENDPOINT>",ep), config:{ mcpServers:{ dotship:{ url:ep } } } }; }
+  if (name === "connector_config") { const c=(registry.connectors||[]).find(x=>x.name.toLowerCase()===String(args.connector||"").toLowerCase()); if(!c) throw new Error("Unknown connector: "+args.connector); const ep=checkEndpoint(args.endpoint); return { connector:c.name, type:c.type, how:c.how.replace("<ENDPOINT>",ep), config:{ mcpServers:{ dotship:{ url:ep } } } }; }
   if (name === "list_devices") return { devices: (registry.devices||[]).map(d=>({name:d.name,handle:d.handle,aliases:d.aliases||[],role:d.role,connector:d.connector,status:d.status,actions:d.actions||[]})) };
   if (name === "device_status") { const r=resolveDevice(registry,args.name); if(!r) throw new Error("Unknown device: "+args.name); const d=r.device; return { name:d.name, handle:d.handle, aliases:d.aliases||[], matched_via:r.via, requested:r.requested, status:d.status, live:"not claimed — heartbeats planned", capabilities:d.capabilities, actions:d.actions||[] }; }
   if (name === "device_action") { const r=resolveDevice(registry,args.name); if(!r) throw new Error("Unknown device: "+args.name); const d=r.device;
@@ -242,9 +262,9 @@ function callTool(name, args = {}) {
     if (!declared.includes(args.action)) throw new Error("Action not declared for "+d.handle+": "+args.action+" (declared: "+(declared.length?declared.join(", "):"none")+")");
     if (readOnly.includes(args.action)) return { name:d.name, handle:d.handle, matched_via:r.via, action:args.action, result:"read-only", status:d.status, actions:d.actions||[] };
     return { name:d.name, handle:d.handle, matched_via:r.via, action:args.action, result:"pending-approval", note:"State-changing actions need human approval; nothing executed.", actions:d.actions||[] }; }
-  if (name === "resolve_name") { const c=registry.claims.find(x=>x.name===String(args.name||"").toLowerCase()); if(!c) return { name:args.name, resolved:false, ...checkName(args.name) }; return { resolved:true, handle:"@"+c.name, template:c.template, status:c.status, trust:c.trust, capabilities:c.capabilities||[], url:c.url||null }; }
-  if (name === "verify_name") { const c=registry.claims.find(x=>x.name===String(args.name||"").toLowerCase()); if(!c) return { name:args.name, verified:false, reason:"not in registry" }; return { name:c.name, verified:c.trust==="verified-owner", trust:c.trust, last_checked:c.last_checked }; }
-  if (name === "search_capability") { const q=String(args.capability||"").toLowerCase(); return { capability:q, matches:registry.claims.filter(c=>(c.capabilities||[]).some(x=>x.includes(q))).map(c=>({handle:"@"+c.name,template:c.template,trust:c.trust})) }; }
+  if (name === "resolve_name") { const q=normName(args.name); const c=registry.claims.find(x=>x.name===q); if(!c) return { name:q, resolved:false, ...checkName(q) }; return { resolved:true, handle:"@"+c.name, template:c.template, status:c.status, trust:c.trust, capabilities:c.capabilities||[], url:c.url||null }; }
+  if (name === "verify_name") { const q=normName(args.name); const c=registry.claims.find(x=>x.name===q); if(!c) return { name:q, verified:false, reason:"not in registry" }; return { name:c.name, verified:c.trust==="verified-owner", trust:c.trust, last_checked:c.last_checked }; }
+  if (name === "search_capability") { const q=String(args.capability||"").trim().toLowerCase(); if(!q) return { capability:"", matches:[] }; return { capability:q, matches:registry.claims.filter(c=>(c.capabilities||[]).some(x=>x.includes(q))).map(c=>({handle:"@"+c.name,template:c.template,trust:c.trust})) }; }
   if (name === "claim_bundle") { const r=buildBundle(checkName(args.name), registry, args); if(r.bundle) r.bundle.digest=createHash("sha256").update(JSON.stringify(canon(r.bundle.files))).digest("hex"); return r; }
   if (name === "verify_bundle") { const files=args.files; const claimPath=Array.isArray(files)?files.find(f=>f&&typeof f.path==="string"&&/^registry\/[a-z0-9-]+\.json$/.test(f.path)):null; const nm=claimPath?claimPath.path.slice(9,-5):""; const r=verifyBundle(files,args.digest,registry,checkName(nm)); if(args.digest&&/^[0-9a-f]{64}$/.test(args.digest)&&Array.isArray(files)){ r.digest_matches=createHash("sha256").update(JSON.stringify(canon(files))).digest("hex")===args.digest; if(!r.digest_matches){r.valid=false;r.errors.push("digest mismatch");} } return r; }
   if (name === "claim_request") { const r=buildBundle(checkName(args.name), registry, args); return buildClaimRequest(r, r.bundle?createHash("sha256").update(JSON.stringify(canon(r.bundle.files))).digest("hex"):null); }
@@ -262,8 +282,8 @@ function rpc(msg) {
     return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "Invalid params" } };
   try {
     // MCP 2026-07-28 stateless core: no handshake/session; discovery on demand.
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools } };
     if (method === "tools/call") {
@@ -279,7 +299,7 @@ function rpc(msg) {
   } catch (e) { return { jsonrpc: "2.0", id, error: { code: -32603, message: String(e.message || e) } }; }
 }
 
-const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "1.0.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name) }, templates: registry.templates.map(t => t.id) };
+const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.4.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name) }, templates: registry.templates.map(t => t.id) };
 
 export const server = createServer((req, res) => {
   const send = (code, body, type = "application/json") => { res.writeHead(code, { "content-type": type, "access-control-allow-origin": "*" }); res.end(typeof body === "string" ? body : JSON.stringify(body)); };

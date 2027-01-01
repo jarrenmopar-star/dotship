@@ -11,14 +11,32 @@ function checkName(reg, raw) {
   const name = String(raw || "").trim().toLowerCase();
   if (!NAME_RE.test(name) || name.includes("--") || name.endsWith("-"))
     return { name, available: false, reason: "Use 3-30 chars: lowercase letters, numbers, single hyphens; start with a letter." };
+  if ((reg.devices || []).some(d => d.name === name || (Array.isArray(d.aliases) && d.aliases.includes(name))))
+    return { name, available: false, reason: "Reserved for a registered device." };
   if ((reg.reserved || []).includes(name)) return { name, available: false, reason: "Reserved by DotShip." };
   if (reg.claims.some(c => c.name === name)) return { name, available: false, reason: "Already claimed." };
   return { name, available: true, handle: "@" + name, reason: "Available to claim." };
 }
+// check_names: batch availability (<=25), deduped after normalization.
+function checkNames(reg, names){
+  if(!Array.isArray(names)||names.length===0) throw new Error("check_names requires a non-empty names array");
+  if(names.length>25) throw new Error("check_names accepts at most 25 names");
+  if(names.some(n=>typeof n!=="string")) throw new Error("check_names names must all be strings");
+  const seen=new Set(), results=[];
+  for(const raw of names){ const key=raw.trim().toLowerCase(); if(seen.has(key)) continue; seen.add(key); results.push(checkName(reg, raw)); }
+  const available=results.filter(r=>r.available).map(r=>r.name);
+  return { results, available, summary:{ requested:names.length, unique:results.length, available:available.length, unavailable:results.length-available.length } };
+}
+const normName=raw=>String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+function checkEndpoint(ep){ if(ep===undefined||ep==="") return "<ENDPOINT>"; let u; try{ u=new URL(String(ep)); }catch{ throw new Error("endpoint must be a valid https URL"); }
+  if(u.protocol!=="https:"||u.username||u.password) throw new Error("endpoint must be https with no credentials");
+  if(/^(localhost|.*\.local)$/i.test(u.hostname)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) throw new Error("endpoint host is private/local");
+  return u.toString(); }
 const S=(p,r=[])=>({type:"object",properties:p,required:r,additionalProperties:false});
 const str=d=>({type:"string",description:d});
 const TOOLS=[
-{name:"check_name",description:"Check whether a DotShip namespace name is available to claim. Use before preview_claim.",inputSchema:S({name:str("3-30 chars, lowercase, starts with letter")},["name"])},
+{name:"check_name",description:"Check whether a DotShip namespace name is available to claim. Device names/aliases are protected. Use before preview_claim.",inputSchema:S({name:str("3-30 chars, lowercase, starts with letter")},["name"])},
+{name:"check_names",description:"Check up to 25 DotShip names in one call: deduped results, available list, summary counts. Device names/aliases are protected.",inputSchema:S({names:{type:"array",items:{type:"string"},minItems:1,maxItems:25,description:"candidate names"}},["names"])},
 {name:"suggest_names",description:"Suggest available DotShip names derived from a keyword.",inputSchema:S({keyword:str("seed word")},["keyword"])},
 {name:"score_name",description:"Score a candidate name 0-100 for length, clarity, claimability.",inputSchema:S({name:str("candidate name")},["name"])},
 {name:"list_templates",description:"List site templates a claim can generate, with ids.",inputSchema:S({})},
@@ -36,6 +54,7 @@ const TOOLS=[
 {name:"search_capability",description:"Search registry tenants by capability tag.",inputSchema:S({capability:str("capability tag")},["capability"])},
 {name:"claim_bundle",description:"Generate complete deploy-ready tenant bundle for an available name: claim file, index.html, .well-known/agent.json, llms.txt, manifest + sha256 digest. Fail-closed on taken/reserved, bad template, private/non-https URL, secret-like content. Registers/charges nothing.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label <=80"),desc:str("description <=280"),capabilities:{type:"array",items:{type:"string"}},url:str("https URL, no credentials/private host")},["name","template"])},
 {name:"verify_bundle",description:"Verify a claim_bundle before submitting/deploying: exact 4 paths, claim/agent/html/llms consistency, name still available, pending-review only, no script/secret/private content, sha256 digest match. Fail-closed, registers nothing.",inputSchema:S({files:{type:"array",items:{type:"object",properties:{path:str("bundle file path"),content:str("file content")},required:["path","content"]}},digest:str("sha256 hex from claim_bundle")},["files"])},
+{name:"claim_request",description:"Turn an available name into a ready-to-submit claim packet: prefilled GitHub issue URL, PR claim file + branch, ownership-proof snippet, bundle sha256. Same fail-closed gates as claim_bundle. Registers/charges nothing; human review decides.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label <=80"),desc:str("description <=280"),capabilities:{type:"array",items:{type:"string"}},url:str("https URL, no credentials/private host")},["name","template"])},
 {name:"registry_audit",description:"Audit public registry: duplicates, reserved overlap, counts drift, template refs, https-only, private-IP/secret scan, stale checks, canonical sha256 digest.",inputSchema:S({})}
 ].map(t=>({...t,annotations:{readOnlyHint:t.name!=="device_action",destructiveHint:false,openWorldHint:false}}));
 
@@ -53,7 +72,7 @@ function buildBundle(check, reg, a={}){
   if(!Array.isArray(caps)||caps.length>8||caps.some(c=>typeof c!=="string"||!/^[a-z][a-z0-9-]{1,30}$/.test(c))||new Set(caps).size!==caps.length)
     return fail("capabilities: up to 8 unique tags, lowercase letters/numbers/hyphens");
   let url=null;
-  if(a.url!==undefined&&a.url!==""){ try{ const u=new URL(String(a.url));
+  if(a.url!==undefined&&a.url!==""){ if(String(a.url).length>2048) return fail("url over 2048 chars"); try{ const u=new URL(String(a.url));
     if(u.protocol!=="https:"||u.username||u.password) return fail("url must be https with no credentials");
     if(/^(localhost|.*\.local)$/i.test(u.hostname)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) return fail("url host is private/local");
     url=u.toString(); }catch{ return fail("url is not a valid URL"); } }
@@ -76,6 +95,24 @@ function buildBundle(check, reg, a={}){
 
 // registry_audit: integrity + privacy gate over the public registry.
 function canon(v){ if(Array.isArray(v)) return v.map(canon); if(v&&typeof v==="object"){ const o={}; for(const k of Object.keys(v).sort()) o[k]=canon(v[k]); return o; } return v; }
+
+// claim_request: bundle -> ready-to-submit packet (prefilled issue URL, PR file, ownership proof). Registers nothing.
+function buildClaimRequest(r, digest){
+  if(!r.bundle) return { available:false, name:r.name, reason:r.reason, submission:null };
+  const n=r.name, claimFile=r.bundle.files[0];
+  // Neutralize fence-breaks and @mentions inside the JSON shown in the issue body; \uXXXX stays valid JSON.
+  const safeJson=claimFile.content.replace(/`/g,"\\u0060").replace(/@/g,"\\u0040");
+  const body="DotShip claim request\n\n```json\n"+safeJson+"```\n\nBundle sha256: "+digest+"\nVerify before review: verify_bundle(files, digest) must pass.\nOwnership proof: add a link to https://jarrenmopar-star.github.io/dotship/tenant.html?name="+n+" on your URL, or reply from a matching account.\nStatus stays pending-review until human approval; nothing is registered by opening this issue.";
+  const issueUrl="https://github.com/jarrenmopar-star/dotship/issues/new?title="+encodeURIComponent("Claim @"+n)+"&body="+encodeURIComponent(body)+"&labels=claim";
+  if(issueUrl.length>7500) return { available:false, name:n, reason:"submission URL over 7500 chars; shorten url/desc", submission:null };
+  return { available:true, name:n, handle:"@"+n, template:r.template, status:"pending-review", bundle_digest:digest,
+    submission:{ issue_url:issueUrl, issue_title:"Claim @"+n, labels:["claim"],
+      pr:{ branch:"claim/"+n, path:claimFile.path, content:claimFile.content, commit_message:"Claim @"+n+" (pending-review)" },
+      ownership_proof:{ html:'<a href="https://jarrenmopar-star.github.io/dotship/tenant.html?name='+n+'" rel="me">DotShip @'+n+"</a>",
+        llms:"- DotShip: https://jarrenmopar-star.github.io/dotship/tenant.html?name="+n },
+      steps:["Open issue_url and submit (GitHub account required), or open a PR adding pr.path on pr.branch.","Add ownership_proof.html to your URL if you gave one.","Human review registers the name; until then status is pending-review and the name is not yours."] },
+    registers_nothing:true, charges_nothing:true };
+}
 
 // Device aliases: role name (router) and model name (ea9500) resolve to one canonical
 // device, so the two registries agree without a breaking rename. Ambiguity fails closed.
@@ -192,6 +229,7 @@ async function digestOf(reg){ const b=await crypto.subtle.digest("SHA-256", new 
 async function callTool(reg, name, a = {}) {
   switch (name) {
     case "check_name": return checkName(reg, a.name);
+    case "check_names": return checkNames(reg, a.names);
     case "suggest_names": { const k = String(a.keyword || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16) || "ship";
       return { suggestions: [...new Set([k, k+"ship", k+"pool", "get"+k, k+"hq", k+"io", "try"+k, k+"yard"])].map(n => checkName(reg, n)) }; }
     case "score_name": { const c = checkName(reg, a.name); let s = c.available ? 70 : 20;
@@ -209,7 +247,7 @@ async function callTool(reg, name, a = {}) {
     case "list_connectors": return { connectors: reg.connectors || [] };
     case "connector_config": { const c = (reg.connectors || []).find(x => x.name.toLowerCase() === String(a.connector || "").toLowerCase());
       if (!c) throw new Error("Unknown connector: " + a.connector);
-      return { connector: c.name, type: c.type, how: String(c.how || "").replace("<ENDPOINT>", a.endpoint || "<ENDPOINT>") }; }
+      return { connector: c.name, type: c.type, how: String(c.how || "").replace("<ENDPOINT>", checkEndpoint(a.endpoint)) }; }
     case "list_devices": return { devices: (reg.devices || []).map(d => ({ name: d.name, handle: d.handle, aliases: d.aliases || [], role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) };
     case "device_status": { const r = resolveDevice(reg, a.name); if (!r) throw new Error("Unknown device: " + a.name); const d = r.device;
       return { name: d.name, handle: d.handle, aliases: d.aliases || [], matched_via: r.via, requested: r.requested, status: d.status, live: "not claimed — heartbeats planned", capabilities: d.capabilities, actions: d.actions || [] }; }
@@ -220,18 +258,19 @@ async function callTool(reg, name, a = {}) {
       if (!declared.includes(a.action)) throw new Error("Action not declared for " + d.handle + ": " + a.action + " (declared: " + (declared.length ? declared.join(", ") : "none") + ")");
       if (["status","capabilities","queue-depth"].includes(a.action)) return { name: d.name, handle: d.handle, matched_via: r.via, action: a.action, result: "read-only", status: d.status, actions: d.actions || [] };
       return { name: d.name, handle: d.handle, matched_via: r.via, action: a.action, result: "pending-approval", note: "State-changing actions need human approval; nothing executed.", actions: d.actions || [] }; }
-    case "resolve_name": { const c = reg.claims.find(x => x.name === String(a.name || "").toLowerCase());
-      if (!c) return { name: a.name, resolved: false, ...checkName(reg, a.name) };
+    case "resolve_name": { const q = normName(a.name); const c = reg.claims.find(x => x.name === q);
+      if (!c) return { name: q, resolved: false, ...checkName(reg, q) };
       return { resolved: true, handle: "@" + c.name, template: c.template, status: c.status, trust: c.trust, capabilities: c.capabilities || [], url: c.url || null,
         resolve_url: `https://jarrenmopar-star.github.io/dotship/registry/${c.name}.json` }; }
-    case "verify_name": { const c = reg.claims.find(x => x.name === String(a.name || "").toLowerCase());
-      if (!c) return { name: a.name, verified: false, reason: "not in registry" };
+    case "verify_name": { const q = normName(a.name); const c = reg.claims.find(x => x.name === q);
+      if (!c) return { name: q, verified: false, reason: "not in registry" };
       return { name: c.name, verified: c.trust === "verified-owner", trust: c.trust, last_checked: c.last_checked }; }
-    case "search_capability": { const q = String(a.capability || "").toLowerCase();
+    case "search_capability": { const q = String(a.capability || "").trim().toLowerCase(); if (!q) return { capability: "", matches: [] };
       return { capability: q, matches: reg.claims.filter(c => (c.capabilities || []).some(x => x.includes(q)))
         .map(c => ({ handle: "@" + c.name, template: c.template, trust: c.trust })) }; }
     case "claim_bundle": { const r=buildBundle(checkName(reg,a.name), reg, a); if(r.bundle) r.bundle.digest=await digestOf(r.bundle.files); return r; }
     case "verify_bundle": { const files=a.files; const cp=Array.isArray(files)?files.find(f=>f&&typeof f.path==="string"&&/^registry\/[a-z0-9-]+\.json$/.test(f.path)):null; const r=verifyBundle(files,a.digest,reg,checkName(reg,cp?cp.path.slice(9,-5):"")); if(a.digest&&/^[0-9a-f]{64}$/.test(a.digest)&&Array.isArray(files)){ r.digest_matches=await digestOf(files)===a.digest; if(!r.digest_matches){r.valid=false;r.errors.push("digest mismatch");} } return r; }
+    case "claim_request": { const r=buildBundle(checkName(reg,a.name), reg, a); return buildClaimRequest(r, r.bundle?await digestOf(r.bundle.files):null); }
     case "registry_audit": return auditRegistry(reg, await digestOf(reg));
     default: throw new Error("Unknown tool: " + name);
   }
@@ -240,8 +279,8 @@ const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
     if (method === "tools/call") { const out = await callTool(await registry(), params.name, params.arguments);
