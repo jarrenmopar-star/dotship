@@ -95,6 +95,21 @@ function buildClaimRequest(r, digest){
 
 // registry_audit: integrity + privacy gate over the public registry.
 function canon(v){ if(Array.isArray(v)) return v.map(canon); if(v&&typeof v==="object"){ const o={}; for(const k of Object.keys(v).sort()) o[k]=canon(v[k]); return o; } return v; }
+
+// Device aliases: role name (router) and model name (ea9500) resolve to one canonical
+// device, so the two registries agree without a breaking rename. Ambiguity fails closed.
+function resolveDevice(reg, raw){
+  const q=String(raw||"").trim().toLowerCase().replace(/\.dotship$/,"");
+  if(!q) return null;
+  const hits=[];
+  for(const d of reg.devices||[]){
+    if(d.name===q) hits.push({device:d,via:"name"});
+    else if(Array.isArray(d.aliases)&&d.aliases.includes(q)) hits.push({device:d,via:"alias"});
+  }
+  if(hits.length>1) throw new Error("Ambiguous device: "+q+" matches "+hits.map(h=>h.device.name).join(", "));
+  return hits.length?{...hits[0],requested:q}:null;
+}
+
 function auditRegistry(reg, digest){
   const knownVocab=["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"];
   const errors=[], warnings=[];
@@ -114,8 +129,15 @@ function auditRegistry(reg, digest){
   if(reg.counts && reg.counts.external!==claims.filter(c=>!["founder","seed","registered"].includes(c.status)).length) errors.push("counts.external drift");
   if(reg.connectors_count!==undefined && reg.connectors_count!==(reg.connectors||[]).length) errors.push("connectors_count drift");
   const devSeen=new Set();
+  const aliasSeen=new Map(); const devNames=new Set((reg.devices||[]).map(d=>d.name));
   for(const d of reg.devices||[]){ if(devSeen.has(d.name)) errors.push("duplicate device name: "+d.name); devSeen.add(d.name);
     if(d.handle!==d.name+".dotship") warnings.push("device handle mismatch: "+d.name);
+    if(d.aliases!==undefined){ if(!Array.isArray(d.aliases)||d.aliases.length>4) errors.push("aliases must be an array of at most 4: "+d.name);
+      else for(const al of d.aliases){ if(!/^[a-z][a-z0-9-]{1,29}$/.test(al)) errors.push("invalid device alias: "+d.name+": "+al);
+        if(al===d.name) errors.push("device alias equals its own name: "+d.name);
+        if(devNames.has(al)&&al!==d.name) errors.push("device alias collides with device name: "+d.name+": "+al);
+        if(aliasSeen.has(al)) errors.push("duplicate device alias: "+al+" ("+aliasSeen.get(al)+", "+d.name+")"); aliasSeen.set(al,d.name);
+        if(reserved.includes(al)||claims.some(c=>c.name===al)) errors.push("device alias collides with claim/reserved name: "+d.name+": "+al); } }
     const acts=d.actions;
     if(!Array.isArray(acts)||acts.length===0) errors.push("actions missing or empty: "+d.name);
     if(Array.isArray(acts)){ if(new Set(acts).size!==acts.length) errors.push("duplicate action: "+d.name);
@@ -207,16 +229,16 @@ async function callTool(reg, name, a = {}) {
     case "connector_config": { const c = (reg.connectors || []).find(x => x.name.toLowerCase() === String(a.connector || "").toLowerCase());
       if (!c) throw new Error("Unknown connector: " + a.connector);
       return { connector: c.name, type: c.type, how: String(c.how || "").replace("<ENDPOINT>", a.endpoint || "<ENDPOINT>") }; }
-    case "list_devices": return { devices: (reg.devices || []).map(d => ({ handle: d.handle, role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) };
-    case "device_status": { const d = (reg.devices || []).find(x => x.name === a.name); if (!d) throw new Error("Unknown device: " + a.name);
-      return { handle: d.handle, status: d.status, live: "not claimed — heartbeats planned", capabilities: d.capabilities, actions: d.actions || [] }; }
-    case "device_action": { const d = (reg.devices || []).find(x => x.name === a.name); if (!d) throw new Error("Unknown device: " + a.name);
+    case "list_devices": return { devices: (reg.devices || []).map(d => ({ name: d.name, handle: d.handle, aliases: d.aliases || [], role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) };
+    case "device_status": { const r = resolveDevice(reg, a.name); if (!r) throw new Error("Unknown device: " + a.name); const d = r.device;
+      return { name: d.name, handle: d.handle, aliases: d.aliases || [], matched_via: r.via, requested: r.requested, status: d.status, live: "not claimed — heartbeats planned", capabilities: d.capabilities, actions: d.actions || [] }; }
+    case "device_action": { const r = resolveDevice(reg, a.name); if (!r) throw new Error("Unknown device: " + a.name); const d = r.device;
       const known = ["status","capabilities","queue-depth","play","pause","eject","sync","restart","power"];
       if (!known.includes(a.action)) throw new Error("Action not allowlisted: " + a.action);
       const declared = Array.isArray(d.actions) ? d.actions : [];
       if (!declared.includes(a.action)) throw new Error("Action not declared for " + d.handle + ": " + a.action + " (declared: " + (declared.length ? declared.join(", ") : "none") + ")");
-      if (["status","capabilities","queue-depth"].includes(a.action)) return { handle: d.handle, action: a.action, result: "read-only", status: d.status, actions: d.actions || [] };
-      return { handle: d.handle, action: a.action, result: "pending-approval", note: "State-changing actions need human approval; nothing executed.", actions: d.actions || [] }; }
+      if (["status","capabilities","queue-depth"].includes(a.action)) return { name: d.name, handle: d.handle, matched_via: r.via, action: a.action, result: "read-only", status: d.status, actions: d.actions || [] };
+      return { name: d.name, handle: d.handle, matched_via: r.via, action: a.action, result: "pending-approval", note: "State-changing actions need human approval; nothing executed.", actions: d.actions || [] }; }
     case "resolve_name": { const c = reg.claims.find(x => x.name === String(a.name || "").toLowerCase());
       if (!c) return { name: a.name, resolved: false, ...checkName(reg, a.name) };
       return { resolved: true, handle: "@" + c.name, template: c.template, status: c.status, trust: c.trust, capabilities: c.capabilities || [], url: c.url || null,
@@ -238,8 +260,8 @@ const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.2.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.2.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
     if (method === "tools/call") { const out = await callTool(await registry(), params.name, params.arguments);
