@@ -7,6 +7,47 @@ async function registry() {
   const r = await fetch(REG); cache = await r.json(); cacheAt = Date.now(); return cache;
 }
 const NAME_RE = /^[a-z][a-z0-9-]{2,29}$/;
+
+// check_confusables: impersonation guard. Exact-match alone let wantpr0mpt/dotshlp/
+// wantprompt-hq claim as available. Protected = founder + verified-owner (non-device)
+// claims, reserved names, devices+aliases. Match by confusable skeleton (leet/homoglyph
+// rn->m, vv->w, ph->f, hyphen-strip, repeat-collapse), founder-name containment, or
+// Damerau edit-distance-1 (devices skeleton-only, so routers/pixels stay claimable).
+function nameSkeleton(raw){ let s=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"").replace(/-/g,"");
+  s=s.replace(/rn/g,"m").replace(/vv/g,"w").replace(/ph/g,"f");
+  s=s.replace(/0/g,"o").replace(/[1l]/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s").replace(/7/g,"t").replace(/8/g,"b");
+  return s.replace(/(.)\1+/g,"$1"); }
+function damerau1(a,b){ if(a===b) return true; const la=a.length,lb=b.length; if(Math.abs(la-lb)>1) return false;
+  if(la===lb){ const d=[]; for(let i=0;i<la;i++) if(a[i]!==b[i]) d.push(i);
+    if(d.length===1) return true;
+    return d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]]; }
+  const s=la<lb?a:b,l=la<lb?b:a; let i=0,j=0,skipped=false;
+  while(i<s.length&&j<l.length){ if(s[i]===l[j]){i++;j++;} else if(!skipped){skipped=true;j++;} else return false; }
+  return true; }
+function protectedNames(reg){ const out=[],seen=new Set();
+  const add=(name,kind)=>{ if(name&&!seen.has(name)){ seen.add(name); out.push({name,kind}); } };
+  for(const c of reg.claims||[]){ if(c.status==="founder") add(c.name,"founder");
+    else if(c.trust==="verified-owner"&&c.status!=="registered") add(c.name,"verified"); }
+  for(const n of reg.reserved||[]) add(n,"reserved");
+  for(const d of reg.devices||[]){ add(d.name,"device"); for(const al of d.aliases||[]) add(al,"device"); }
+  return out; }
+function confusableMatch(reg,raw){ const name=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+  const sk=nameSkeleton(name); if(!sk) return null;
+  let contains=null,edit=null;
+  for(const p of protectedNames(reg)){ if(p.name===name) continue; const psk=nameSkeleton(p.name);
+    if(sk===psk) return {name:p.name,kind:p.kind,via:"skeleton"};
+    if(!contains&&p.kind==="founder"&&psk.length>=6&&sk.includes(psk)) contains={name:p.name,kind:p.kind,via:"contains-protected"};
+    if(!edit&&p.kind!=="device"&&p.name.replace(/-/g,"").length>=5&&damerau1(name.replace(/-/g,""),p.name.replace(/-/g,"")))
+      edit={name:p.name,kind:p.kind,via:"edit-distance-1"}; }
+  return contains||edit; }
+function checkConfusables(reg,raw,check){ const name=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+  const m=confusableMatch(reg,name);
+  const exact=(reg.devices||[]).some(d=>d.name===name||(Array.isArray(d.aliases)&&d.aliases.includes(name)))?"device"
+    :(reg.reserved||[]).includes(name)?"reserved":(reg.claims||[]).some(c=>c.name===name)?"claimed":null;
+  return { name, skeleton:nameSkeleton(name), confusable:!!m, protected_match:m, exact,
+    available:check?check.available:false,
+    reason:m?("Too close to protected name @"+m.name+" ("+m.via+"); impersonation guard.")
+      :exact?("Exact "+exact+" name; not claimable."):(check?check.reason:"No protected-name conflict.") }; }
 function checkName(reg, raw) {
   const name = String(raw || "").trim().toLowerCase();
   if (!NAME_RE.test(name) || name.includes("--") || name.endsWith("-"))
@@ -15,6 +56,8 @@ function checkName(reg, raw) {
     return { name, available: false, reason: "Reserved for a registered device." };
   if ((reg.reserved || []).includes(name)) return { name, available: false, reason: "Reserved by DotShip." };
   if (reg.claims.some(c => c.name === name)) return { name, available: false, reason: "Already claimed." };
+  const conf = confusableMatch(reg, name);
+  if (conf) return { name, available: false, confusable_with: conf, reason: "Too close to protected name @" + conf.name + " (" + conf.via + "); impersonation guard." };
   return { name, available: true, handle: "@" + name, reason: "Available to claim." };
 }
 // check_names: batch availability (<=25), deduped after normalization.
@@ -37,6 +80,7 @@ const str=d=>({type:"string",description:d});
 const TOOLS=[
 {name:"check_name",description:"Check whether a DotShip namespace name is available to claim. Device names/aliases are protected. Use before preview_claim.",inputSchema:S({name:str("3-30 chars, lowercase, starts with letter")},["name"])},
 {name:"check_names",description:"Check up to 25 DotShip names in one call: deduped results, available list, summary counts. Device names/aliases are protected.",inputSchema:S({names:{type:"array",items:{type:"string"},minItems:1,maxItems:25,description:"candidate names"}},["names"])},
+{name:"check_confusables",description:"Impersonation guard: is a name confusable with a protected founder/verified/reserved/device name (leet/homoglyph skeleton, founder-name containment, edit-distance-1)? check_name enforces the same guard.",inputSchema:S({name:str("candidate name")},["name"])},
 {name:"suggest_names",description:"Suggest available DotShip names derived from a keyword.",inputSchema:S({keyword:str("seed word")},["keyword"])},
 {name:"score_name",description:"Score a candidate name 0-100 for length, clarity, claimability.",inputSchema:S({name:str("candidate name")},["name"])},
 {name:"list_templates",description:"List site templates a claim can generate, with ids.",inputSchema:S({})},
@@ -141,6 +185,7 @@ function auditRegistry(reg, digest){
     const caps=c.capabilities||[]; if(new Set(caps).size!==caps.length) warnings.push("duplicate capabilities: "+c.name);
     const age=c.last_checked ? (Date.now()-Date.parse(c.last_checked))/864e5 : Infinity;
     if(!(age<=45)) warnings.push("stale last_checked ("+(c.last_checked||"missing")+"): "+c.name);
+    const conf=confusableMatch(reg,c.name); if(conf) errors.push("confusable with protected name: "+c.name+" ~ "+conf.name+" ("+conf.via+")");
   }
   if(new Set(reserved).size!==reserved.length) errors.push("duplicate reserved names");
   if(reg.counts && reg.counts.records!==claims.length) errors.push("counts.records drift: "+reg.counts.records+" != "+claims.length);
@@ -230,6 +275,7 @@ async function callTool(reg, name, a = {}) {
   switch (name) {
     case "check_name": return checkName(reg, a.name);
     case "check_names": return checkNames(reg, a.names);
+    case "check_confusables": return checkConfusables(reg, a.name, checkName(reg, a.name));
     case "suggest_names": { const k = String(a.keyword || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16) || "ship";
       return { suggestions: [...new Set([k, k+"ship", k+"pool", "get"+k, k+"hq", k+"io", "try"+k, k+"yard"])].map(n => checkName(reg, n)) }; }
     case "score_name": { const c = checkName(reg, a.name); let s = c.available ? 70 : 20;
@@ -279,8 +325,8 @@ const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.5.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.5.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
     if (method === "tools/call") { const out = await callTool(await registry(), params.name, params.arguments);
