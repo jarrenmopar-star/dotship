@@ -273,7 +273,7 @@ function callTool(name, args = {}) {
 }
 
 const SUPPORTED = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
-for (const t of tools) t.annotations = { readOnlyHint: t.name !== "device_action", destructiveHint: false, openWorldHint: false };
+for (const t of tools) t.annotations = { readOnlyHint: t.name !== "device_action", destructiveHint: false, idempotentHint: t.name !== "device_action", openWorldHint: false };
 function rpc(msg) {
   if (!msg || typeof msg !== "object" || Array.isArray(msg) || msg.jsonrpc !== "2.0" || typeof msg.method !== "string")
     return { jsonrpc: "2.0", id: msg && Object.hasOwn(msg, "id") ? msg.id : null, error: { code: -32600, message: "Invalid Request" } };

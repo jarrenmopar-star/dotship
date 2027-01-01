@@ -7,7 +7,8 @@ try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
   const health = await (await fetch(base + "/health")).json(); assert.equal(health.ok, true);
   const init = await rpc("initialize", { protocolVersion: "2025-03-26" }); assert.equal(init.result.serverInfo.name, "dotship");
-  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 16);
+  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 21);
+  for (const t of tools.result.tools) for (const h of ["readOnlyHint","destructiveHint","idempotentHint","openWorldHint"]) assert.equal(typeof t.annotations?.[h], "boolean", t.name+" missing "+h);
   const free = await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } }); assert.equal(free.result.structuredContent.available, true);
   const taken = await rpc("tools/call", { name: "check_name", arguments: { name: "wantprompt" } }); assert.equal(taken.result.structuredContent.available, false);
   const bad = await rpc("tools/call", { name: "check_name", arguments: { name: "NO WAY!" } }); assert.equal(bad.result.structuredContent.available, false);

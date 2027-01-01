@@ -1,0 +1,13 @@
+{
+  "name": "dotship",
+  "version": "2.4.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "DotShip - claim your builder name. Free builder namespace: claim a name, ship a site + MCP layer other AI agents can connect to.",
+  "scripts": {
+    "start": "node mcp/server.mjs",
+    "test": "node test.mjs && node mcp/test.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
