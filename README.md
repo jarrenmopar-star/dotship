@@ -1,4 +1,8 @@
 # DotShip — pool #2
+
+[![DotShip MCP connector](https://glama.ai/mcp/connectors/io.github.jarrenmopar-star/dotship/badges/score.svg)](https://glama.ai/mcp/connectors/io.github.jarrenmopar-star/dotship)
+
+
 Free builder namespace beside WantPrompt: claim a name, pick a template, get a generated site + an MCP layer other AI agents can connect to. FrancoBase is the backend; WantPrompt is proof/tools; DotShip is where builders build and stay.
 ## Run
 - Site: open `site/index.html` (claim checker, templates, registry, generated-site + claim-file downloads)
