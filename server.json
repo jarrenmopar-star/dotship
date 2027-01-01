@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.jarrenmopar-star/dotship",
-  "description": "DotShip namespace: check names, claim bundles, registry audit. 20 MCP tools, free site + MCP.",
-  "version": "2.3.0",
+  "description": "DotShip namespace: check names, claim bundles, registry audit. 21 MCP tools, free site + MCP.",
+  "version": "2.4.0",
   "remotes": [
     {
       "type": "streamable-http",
