@@ -104,7 +104,10 @@
     "device:ea9500:status"
    ],
    "status": "registered",
-   "setup": "Power-cycle first on any fault; admin stays private, never published."
+   "setup": "Power-cycle first on any fault; admin stays private, never published.",
+   "aliases": [
+    "router"
+   ]
   },
   {
    "name": "gs605",
@@ -125,7 +128,10 @@
     "device:gs605:ports"
    ],
    "status": "registered",
-   "setup": "Plug in; front lights show link. No admin surface exists."
+   "setup": "Plug in; front lights show link. No admin surface exists.",
+   "aliases": [
+    "switch"
+   ]
   },
   {
    "name": "lg-bpm53",
@@ -148,7 +154,10 @@
     "device:lg-bpm53:status"
    ],
    "status": "registered",
-   "setup": "Same network as the hub; browse DLNA shares from the player."
+   "setup": "Same network as the hub; browse DLNA shares from the player.",
+   "aliases": [
+    "bluray"
+   ]
   },
   {
    "name": "clickfree",

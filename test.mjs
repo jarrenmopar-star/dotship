@@ -129,5 +129,22 @@ try {
   assert.equal(p5.result.structuredContent.result, "read-only");
   const p6 = await rpc("tools/call", { name: "device_action", arguments: { name: "chromebook", action: "frobnicate" } });
   assert.match(p6.error.message, /not allowlisted/);
-  console.log("ALL TESTS PASS (45 assertions groups)");
+  // device aliases: role<->model names resolve to one canonical device (v2.3.0)
+  const a1 = await rpc("tools/call", { name: "device_status", arguments: { name: "ea9500" } });
+  assert.equal(a1.result.structuredContent.name, "router");
+  assert.equal(a1.result.structuredContent.matched_via, "alias");
+  assert.deepEqual(a1.result.structuredContent.aliases, ["ea9500"]);
+  const a2 = await rpc("tools/call", { name: "device_status", arguments: { name: "LG-BPM53.dotship" } });
+  assert.equal(a2.result.structuredContent.name, "bluray");
+  assert.deepEqual(a2.result.structuredContent.actions, ["status","capabilities","play","pause"]);
+  const a3 = await rpc("tools/call", { name: "device_action", arguments: { name: "gs605", action: "power" } });
+  assert.match(a3.error.message, /not declared for switch\.dotship/);
+  const a4 = await rpc("tools/call", { name: "device_action", arguments: { name: "lg-bpm53", action: "play" } });
+  assert.equal(a4.result.structuredContent.result, "pending-approval");
+  assert.equal(a4.result.structuredContent.name, "bluray");
+  const a5 = await rpc("tools/call", { name: "device_status", arguments: { name: "ea9501" } });
+  assert.match(a5.error.message, /Unknown device/);
+  const rt = ld.result.structuredContent.devices.find(d=>d.name==="router");
+  assert.deepEqual(rt.aliases, ["ea9500"]);
+  console.log("ALL TESTS PASS (51 assertions groups)");
 } finally { srv.kill(); }

@@ -1,6 +1,6 @@
 {
  "name": "DotShip",
- "version": "2.2.0",
+ "version": "2.3.0",
  "description": "Free builder namespace; claims human-reviewed; nothing charged",
  "url": "https://jarrenmopar-star.github.io/dotship/",
  "free_tier": "Free builder namespace; claims human-reviewed; nothing charged",
@@ -9,7 +9,8 @@
   "mcp-20-tools",
   "12-templates",
   "27-connectors",
-  "device-registry"
+  "device-registry",
+  "device-aliases"
  ],
  "endpoints": {
   "mcp": "https://dotship-mcp.vercel.app/api/mcp (POST, streamable-http; GET 404 is expected)",
