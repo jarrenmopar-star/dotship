@@ -5,6 +5,47 @@ import { checkOwnership, isPublicIp } from "../lib/ownership.mjs";
 
 const NAME_RE = /^[a-z][a-z0-9-]{2,29}$/;
 const CAP_RE = /^[a-z][a-z0-9-]{1,30}$/;
+
+// check_confusables: impersonation guard. Exact-match alone let wantpr0mpt/dotshlp/
+// wantprompt-hq claim as available. Protected = founder + verified-owner (non-device)
+// claims, reserved names, devices+aliases. Match by confusable skeleton (leet/homoglyph
+// rn->m, vv->w, ph->f, hyphen-strip, repeat-collapse), founder-name containment, or
+// Damerau edit-distance-1 (devices skeleton-only, so routers/pixels stay claimable).
+function nameSkeleton(raw){ let s=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"").replace(/-/g,"");
+  s=s.replace(/rn/g,"m").replace(/vv/g,"w").replace(/ph/g,"f");
+  s=s.replace(/0/g,"o").replace(/[1l]/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s").replace(/7/g,"t").replace(/8/g,"b");
+  return s.replace(/(.)\1+/g,"$1"); }
+function damerau1(a,b){ if(a===b) return true; const la=a.length,lb=b.length; if(Math.abs(la-lb)>1) return false;
+  if(la===lb){ const d=[]; for(let i=0;i<la;i++) if(a[i]!==b[i]) d.push(i);
+    if(d.length===1) return true;
+    return d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]]; }
+  const s=la<lb?a:b,l=la<lb?b:a; let i=0,j=0,skipped=false;
+  while(i<s.length&&j<l.length){ if(s[i]===l[j]){i++;j++;} else if(!skipped){skipped=true;j++;} else return false; }
+  return true; }
+function protectedNames(reg){ const out=[],seen=new Set();
+  const add=(name,kind)=>{ if(name&&!seen.has(name)){ seen.add(name); out.push({name,kind}); } };
+  for(const c of reg.claims||[]){ if(c.status==="founder") add(c.name,"founder");
+    else if(c.trust==="verified-owner"&&c.status!=="registered") add(c.name,"verified"); }
+  for(const n of reg.reserved||[]) add(n,"reserved");
+  for(const d of reg.devices||[]){ add(d.name,"device"); for(const al of d.aliases||[]) add(al,"device"); }
+  return out; }
+function confusableMatch(reg,raw){ const name=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+  const sk=nameSkeleton(name); if(!sk) return null;
+  let contains=null,edit=null;
+  for(const p of protectedNames(reg)){ if(p.name===name) continue; const psk=nameSkeleton(p.name);
+    if(sk===psk) return {name:p.name,kind:p.kind,via:"skeleton"};
+    if(!contains&&p.kind==="founder"&&psk.length>=6&&sk.includes(psk)) contains={name:p.name,kind:p.kind,via:"contains-protected"};
+    if(!edit&&p.kind!=="device"&&p.name.replace(/-/g,"").length>=5&&damerau1(name.replace(/-/g,""),p.name.replace(/-/g,"")))
+      edit={name:p.name,kind:p.kind,via:"edit-distance-1"}; }
+  return contains||edit; }
+function checkConfusables(reg,raw,check){ const name=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+  const m=confusableMatch(reg,name);
+  const exact=(reg.devices||[]).some(d=>d.name===name||(Array.isArray(d.aliases)&&d.aliases.includes(name)))?"device"
+    :(reg.reserved||[]).includes(name)?"reserved":(reg.claims||[]).some(c=>c.name===name)?"claimed":null;
+  return { name, skeleton:nameSkeleton(name), confusable:!!m, protected_match:m, exact,
+    available:check?check.available:false,
+    reason:m?("Too close to protected name @"+m.name+" ("+m.via+"); impersonation guard.")
+      :exact?("Exact "+exact+" name; not claimable."):(check?check.reason:"No protected-name conflict.") }; }
 const CANONICAL_TENANT = "https://jarrenmopar-star.github.io/dotship/tenant.html?name=";
 
 function parseArgs(argv) {
@@ -160,6 +201,9 @@ async function run() {
       if (!NAME_RE.test(n) || n.includes("--") || n.endsWith("-")) errors.push("name invalid format");
       if (reg.reserved.includes(n)) errors.push("name reserved: " + n);
       if (reg.claims.some((c) => c.name === n)) errors.push("name taken: " + n);
+      if ((reg.devices || []).some((d) => d.name === n || (Array.isArray(d.aliases) && d.aliases.includes(n)))) errors.push("name reserved for a registered device: " + n);
+      const conf = confusableMatch(reg, n);
+      if (conf) errors.push("name confusable with protected name: " + n + " ~ " + conf.name + " (" + conf.via + ")");
     }
     if (typeof claim.template !== "string" || !reg.templates.some((t) => t.id === claim.template)) errors.push("unknown template");
     if (claim.status !== "pending-review") errors.push("status must be pending-review");
