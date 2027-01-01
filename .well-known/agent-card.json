@@ -1,6 +1,6 @@
 {
  "name": "DotShip",
- "description": "Free builder namespace registry: one name for you, your agent, and your house. Discovery card is A2A v1.0-shaped; the live callable layer today is the DotShip MCP server (20 tools) + registry.json. A hosted A2A endpoint is planned, not yet live \u2014 this card does not claim otherwise.",
+ "description": "Free builder namespace registry: one name for you, your agent, and your house. Discovery card is A2A v1.0-shaped; the live callable layer today is the DotShip MCP server (21 tools) + registry.json. A hosted A2A endpoint is planned, not yet live \u2014 this card does not claim otherwise.",
  "supportedInterfaces": [
   {
    "url": "https://jarrenmopar-star.github.io/dotship/",
@@ -8,7 +8,7 @@
    "protocolVersion": "1.0"
   }
  ],
- "version": "2.3.0",
+ "version": "2.4.0",
  "capabilities": {
   "streaming": false,
   "pushNotifications": false,
@@ -97,6 +97,7 @@
    ],
    "tools": [
     "check_name",
+    "check_names",
     "suggest_names",
     "score_name",
     "list_templates",
@@ -111,9 +112,13 @@
     "device_action",
     "resolve_name",
     "verify_name",
-    "search_capability"
+    "search_capability",
+    "registry_audit",
+    "claim_bundle",
+    "verify_bundle",
+    "claim_request"
    ],
-   "hostedEndpoint": "pending \u2014 run mcp/server.mjs locally today"
+   "hostedEndpoint": "https://dotship-mcp.vercel.app/api/mcp"
   },
   "registry": "https://jarrenmopar-star.github.io/dotship/registry.json",
   "connectivity": "https://jarrenmopar-star.github.io/dotship/connectivity.html",
