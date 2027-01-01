@@ -8,7 +8,7 @@ try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
   const health = await (await fetch(base + "/health")).json(); assert.equal(health.ok, true);
   const init = await rpc("initialize", { protocolVersion: "2025-03-26" }); assert.equal(init.result.serverInfo.name, "dotship");
-  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 21);
+  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 22);
   const free = await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } }); assert.equal(free.result.structuredContent.available, true);
   const taken = await rpc("tools/call", { name: "check_name", arguments: { name: "wantprompt" } }); assert.equal(taken.result.structuredContent.available, false);
   const bad = await rpc("tools/call", { name: "check_name", arguments: { name: "NO WAY!" } }); assert.equal(bad.result.structuredContent.available, false);
@@ -176,5 +176,33 @@ try {
   assert.match(ccHttp.error.message, /https/);
   const ccOk = await rpc("tools/call", { name: "connector_config", arguments: { connector: "Cursor", endpoint: "https://example.com/mcp" } });
   assert.equal(ccOk.result.structuredContent.config.mcpServers.dotship.url, "https://example.com/mcp");
-  console.log("ALL TESTS PASS (57 assertions groups)");
+
+  // v2.5.0: confusables / impersonation guard (tool #22)
+  const confBatch = await rpc("tools/call", { name: "check_names", arguments: { names: ["wantpr0mpt","dotshlp","franc0base","supp0rt","rout3r"] } });
+  assert.deepEqual(confBatch.result.structuredContent.available, []);
+  assert.deepEqual(confBatch.result.structuredContent.results.map(r=>r.confusable_with.name), ["wantprompt","dotship","francobase","support","router"]);
+  assert.ok(confBatch.result.structuredContent.results.every(r=>r.confusable_with.via==="skeleton"));
+  const confKinds = await rpc("tools/call", { name: "check_names", arguments: { names: ["wantprompt-hq","wantpromtp","suport","dotships"] } });
+  assert.deepEqual(confKinds.result.structuredContent.available, []);
+  assert.deepEqual(confKinds.result.structuredContent.results.map(r=>r.confusable_with.via),
+    ["contains-protected","edit-distance-1","skeleton","contains-protected"]);
+  const cc1 = await rpc("tools/call", { name: "check_confusables", arguments: { name: "@wantpr0mpt.dotship" } });
+  assert.equal(cc1.result.structuredContent.confusable, true);
+  assert.equal(cc1.result.structuredContent.skeleton, "wantprompt");
+  assert.equal(cc1.result.structuredContent.exact, null);
+  assert.equal(cc1.result.structuredContent.available, false);
+  const cc2 = await rpc("tools/call", { name: "check_confusables", arguments: { name: "janes-bakery" } });
+  assert.deepEqual([cc2.result.structuredContent.confusable, cc2.result.structuredContent.protected_match, cc2.result.structuredContent.available], [false, null, true]);
+  const cc3 = await rpc("tools/call", { name: "check_confusables", arguments: { name: "wantprompt" } });
+  assert.deepEqual([cc3.result.structuredContent.confusable, cc3.result.structuredContent.exact, cc3.result.structuredContent.available], [false, "reserved", false]);
+  const confFree = await rpc("tools/call", { name: "check_names", arguments: { names: ["routers","pixels","shipfast-zz","agentpool-zz","janes-bakery"] } });
+  assert.deepEqual(confFree.result.structuredContent.available, ["routers","pixels","shipfast-zz","agentpool-zz","janes-bakery"]);
+  const confBundle = await rpc("tools/call", { name: "claim_bundle", arguments: { name: "wantpr0mpt", template: "tool" } });
+  assert.deepEqual([confBundle.result.structuredContent.available, confBundle.result.structuredContent.bundle], [false, null]);
+  const confReq = await rpc("tools/call", { name: "claim_request", arguments: { name: "dotshlp", template: "tool" } });
+  assert.deepEqual([confReq.result.structuredContent.available, confReq.result.structuredContent.submission], [false, null]);
+  const confSuggest = await rpc("tools/call", { name: "suggest_names", arguments: { keyword: "wantprompt" } });
+  assert.ok(confSuggest.result.structuredContent.suggestions.length > 0);
+  assert.ok(confSuggest.result.structuredContent.suggestions.every(r=>r.available===false));
+  console.log("ALL TESTS PASS (63 assertions groups)");
 } finally { srv.kill(); }

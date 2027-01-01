@@ -273,5 +273,21 @@ function runOwn(body, { json = false, jsonOut = false } = {}) {
   assert(!/"valid"/.test(r.stdout), "json-out write failure no verdict on stdout");
 }
 
+
+// v2.5.0: confusable impersonation names rejected by triage
+for (const [nm, pat] of [["wantpr0mpt", /confusable.*wantprompt.*skeleton/], ["wantprompt-hq", /confusable.*contains-protected/], ["ea9500", /registered device/]]) {
+  const body = "```json\n" + JSON.stringify({ name: nm, template: "agent", owner: "me", status: "pending-review", desc: "hi", capabilities: [] }) + "\n```";
+  const r = run(body, { json: true });
+  const j = JSON.parse(r.stdout);
+  assert(r.status === 1 && j.valid === false && j.errors.some(e => pat.test(e)), "triage rejects " + nm + ": " + JSON.stringify(j.errors));
+}
+// legit near-generic name still passes triage
+{
+  const body = "```json\n" + JSON.stringify({ name: "routers", template: "agent", owner: "me", status: "pending-review", desc: "hi", capabilities: [] }) + "\n```\n\nBundle sha256: " + "b".repeat(64) + "\n";
+  const r = run(body, { json: true });
+  const j = JSON.parse(r.stdout);
+  assert(r.status === 0 && j.valid === true, "triage allows routers: " + JSON.stringify(j.errors));
+}
+
 console.log(`PASS ${passed}`);
 if (failed) process.exit(1);
