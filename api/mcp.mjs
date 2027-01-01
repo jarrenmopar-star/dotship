@@ -11,14 +11,32 @@ function checkName(reg, raw) {
   const name = String(raw || "").trim().toLowerCase();
   if (!NAME_RE.test(name) || name.includes("--") || name.endsWith("-"))
     return { name, available: false, reason: "Use 3-30 chars: lowercase letters, numbers, single hyphens; start with a letter." };
+  if ((reg.devices || []).some(d => d.name === name || (Array.isArray(d.aliases) && d.aliases.includes(name))))
+    return { name, available: false, reason: "Reserved for a registered device." };
   if ((reg.reserved || []).includes(name)) return { name, available: false, reason: "Reserved by DotShip." };
   if (reg.claims.some(c => c.name === name)) return { name, available: false, reason: "Already claimed." };
   return { name, available: true, handle: "@" + name, reason: "Available to claim." };
 }
+// check_names: batch availability (<=25), deduped after normalization.
+function checkNames(reg, names){
+  if(!Array.isArray(names)||names.length===0) throw new Error("check_names requires a non-empty names array");
+  if(names.length>25) throw new Error("check_names accepts at most 25 names");
+  if(names.some(n=>typeof n!=="string")) throw new Error("check_names names must all be strings");
+  const seen=new Set(), results=[];
+  for(const raw of names){ const key=raw.trim().toLowerCase(); if(seen.has(key)) continue; seen.add(key); results.push(checkName(reg, raw)); }
+  const available=results.filter(r=>r.available).map(r=>r.name);
+  return { results, available, summary:{ requested:names.length, unique:results.length, available:available.length, unavailable:results.length-available.length } };
+}
+const normName=raw=>String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+function checkEndpoint(ep){ if(ep===undefined||ep==="") return "<ENDPOINT>"; let u; try{ u=new URL(String(ep)); }catch{ throw new Error("endpoint must be a valid https URL"); }
+  if(u.protocol!=="https:"||u.username||u.password) throw new Error("endpoint must be https with no credentials");
+  if(/^(localhost|.*\.local)$/i.test(u.hostname)||/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|0\.)/.test(u.hostname)) throw new Error("endpoint host is private/local");
+  return u.toString(); }
 const S=(p,r=[])=>({type:"object",properties:p,required:r,additionalProperties:false});
 const str=d=>({type:"string",description:d});
 const TOOLS=[
-{name:"check_name",description:"Check whether a DotShip namespace name is available to claim. Use before preview_claim.",inputSchema:S({name:str("3-30 chars, lowercase, starts with letter")},["name"])},
+{name:"check_name",description:"Check whether a DotShip namespace name is available to claim. Device names/aliases are protected. Use before preview_claim.",inputSchema:S({name:str("3-30 chars, lowercase, starts with letter")},["name"])},
+{name:"check_names",description:"Check up to 25 DotShip names in one call: deduped results, available list, summary counts. Device names/aliases are protected.",inputSchema:S({names:{type:"array",items:{type:"string"},minItems:1,maxItems:25,description:"candidate names"}},["names"])},
 {name:"suggest_names",description:"Suggest available DotShip names derived from a keyword.",inputSchema:S({keyword:str("seed word")},["keyword"])},
 {name:"score_name",description:"Score a candidate name 0-100 for length, clarity, claimability.",inputSchema:S({name:str("candidate name")},["name"])},
 {name:"list_templates",description:"List site templates a claim can generate, with ids.",inputSchema:S({})},
@@ -211,6 +229,7 @@ async function digestOf(reg){ const b=await crypto.subtle.digest("SHA-256", new 
 async function callTool(reg, name, a = {}) {
   switch (name) {
     case "check_name": return checkName(reg, a.name);
+    case "check_names": return checkNames(reg, a.names);
     case "suggest_names": { const k = String(a.keyword || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 16) || "ship";
       return { suggestions: [...new Set([k, k+"ship", k+"pool", "get"+k, k+"hq", k+"io", "try"+k, k+"yard"])].map(n => checkName(reg, n)) }; }
     case "score_name": { const c = checkName(reg, a.name); let s = c.available ? 70 : 20;
@@ -228,7 +247,7 @@ async function callTool(reg, name, a = {}) {
     case "list_connectors": return { connectors: reg.connectors || [] };
     case "connector_config": { const c = (reg.connectors || []).find(x => x.name.toLowerCase() === String(a.connector || "").toLowerCase());
       if (!c) throw new Error("Unknown connector: " + a.connector);
-      return { connector: c.name, type: c.type, how: String(c.how || "").replace("<ENDPOINT>", a.endpoint || "<ENDPOINT>") }; }
+      return { connector: c.name, type: c.type, how: String(c.how || "").replace("<ENDPOINT>", checkEndpoint(a.endpoint)) }; }
     case "list_devices": return { devices: (reg.devices || []).map(d => ({ name: d.name, handle: d.handle, aliases: d.aliases || [], role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) };
     case "device_status": { const r = resolveDevice(reg, a.name); if (!r) throw new Error("Unknown device: " + a.name); const d = r.device;
       return { name: d.name, handle: d.handle, aliases: d.aliases || [], matched_via: r.via, requested: r.requested, status: d.status, live: "not claimed — heartbeats planned", capabilities: d.capabilities, actions: d.actions || [] }; }
@@ -239,14 +258,14 @@ async function callTool(reg, name, a = {}) {
       if (!declared.includes(a.action)) throw new Error("Action not declared for " + d.handle + ": " + a.action + " (declared: " + (declared.length ? declared.join(", ") : "none") + ")");
       if (["status","capabilities","queue-depth"].includes(a.action)) return { name: d.name, handle: d.handle, matched_via: r.via, action: a.action, result: "read-only", status: d.status, actions: d.actions || [] };
       return { name: d.name, handle: d.handle, matched_via: r.via, action: a.action, result: "pending-approval", note: "State-changing actions need human approval; nothing executed.", actions: d.actions || [] }; }
-    case "resolve_name": { const c = reg.claims.find(x => x.name === String(a.name || "").toLowerCase());
-      if (!c) return { name: a.name, resolved: false, ...checkName(reg, a.name) };
+    case "resolve_name": { const q = normName(a.name); const c = reg.claims.find(x => x.name === q);
+      if (!c) return { name: q, resolved: false, ...checkName(reg, q) };
       return { resolved: true, handle: "@" + c.name, template: c.template, status: c.status, trust: c.trust, capabilities: c.capabilities || [], url: c.url || null,
         resolve_url: `https://jarrenmopar-star.github.io/dotship/registry/${c.name}.json` }; }
-    case "verify_name": { const c = reg.claims.find(x => x.name === String(a.name || "").toLowerCase());
-      if (!c) return { name: a.name, verified: false, reason: "not in registry" };
+    case "verify_name": { const q = normName(a.name); const c = reg.claims.find(x => x.name === q);
+      if (!c) return { name: q, verified: false, reason: "not in registry" };
       return { name: c.name, verified: c.trust === "verified-owner", trust: c.trust, last_checked: c.last_checked }; }
-    case "search_capability": { const q = String(a.capability || "").toLowerCase();
+    case "search_capability": { const q = String(a.capability || "").trim().toLowerCase(); if (!q) return { capability: "", matches: [] };
       return { capability: q, matches: reg.claims.filter(c => (c.capabilities || []).some(x => x.includes(q)))
         .map(c => ({ handle: "@" + c.name, template: c.template, trust: c.trust })) }; }
     case "claim_bundle": { const r=buildBundle(checkName(reg,a.name), reg, a); if(r.bundle) r.bundle.digest=await digestOf(r.bundle.files); return r; }
@@ -260,8 +279,8 @@ const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.3.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
     if (method === "tools/call") { const out = await callTool(await registry(), params.name, params.arguments);
