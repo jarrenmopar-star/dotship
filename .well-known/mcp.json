@@ -1,7 +1,7 @@
 {
  "name": "dotship",
- "version": "2.4.0",
- "description": "DotShip registry MCP server (21 tools). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
+ "version": "2.5.0",
+ "description": "DotShip registry MCP server (22 tools). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
  "transport": "streamable-http",
  "specVersions": [
   "2026-07-28",
@@ -12,6 +12,7 @@
  "tools": [
   "check_name",
   "check_names",
+  "check_confusables",
   "suggest_names",
   "score_name",
   "list_templates",
