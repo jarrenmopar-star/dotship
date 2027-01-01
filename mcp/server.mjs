@@ -11,6 +11,47 @@ const registry = JSON.parse(readFileSync(join(here, "..", "registry.json"), "utf
 const PORT = process.env.PORT || 8791;
 const NAME_RE = /^[a-z][a-z0-9-]{2,29}$/;
 
+// check_confusables: impersonation guard. Exact-match alone let wantpr0mpt/dotshlp/
+// wantprompt-hq claim as available. Protected = founder + verified-owner (non-device)
+// claims, reserved names, devices+aliases. Match by confusable skeleton (leet/homoglyph
+// rn->m, vv->w, ph->f, hyphen-strip, repeat-collapse), founder-name containment, or
+// Damerau edit-distance-1 (devices skeleton-only, so routers/pixels stay claimable).
+function nameSkeleton(raw){ let s=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"").replace(/-/g,"");
+  s=s.replace(/rn/g,"m").replace(/vv/g,"w").replace(/ph/g,"f");
+  s=s.replace(/0/g,"o").replace(/[1l]/g,"i").replace(/3/g,"e").replace(/4/g,"a").replace(/5/g,"s").replace(/7/g,"t").replace(/8/g,"b");
+  return s.replace(/(.)\1+/g,"$1"); }
+function damerau1(a,b){ if(a===b) return true; const la=a.length,lb=b.length; if(Math.abs(la-lb)>1) return false;
+  if(la===lb){ const d=[]; for(let i=0;i<la;i++) if(a[i]!==b[i]) d.push(i);
+    if(d.length===1) return true;
+    return d.length===2&&d[1]===d[0]+1&&a[d[0]]===b[d[1]]&&a[d[1]]===b[d[0]]; }
+  const s=la<lb?a:b,l=la<lb?b:a; let i=0,j=0,skipped=false;
+  while(i<s.length&&j<l.length){ if(s[i]===l[j]){i++;j++;} else if(!skipped){skipped=true;j++;} else return false; }
+  return true; }
+function protectedNames(reg){ const out=[],seen=new Set();
+  const add=(name,kind)=>{ if(name&&!seen.has(name)){ seen.add(name); out.push({name,kind}); } };
+  for(const c of reg.claims||[]){ if(c.status==="founder") add(c.name,"founder");
+    else if(c.trust==="verified-owner"&&c.status!=="registered") add(c.name,"verified"); }
+  for(const n of reg.reserved||[]) add(n,"reserved");
+  for(const d of reg.devices||[]){ add(d.name,"device"); for(const al of d.aliases||[]) add(al,"device"); }
+  return out; }
+function confusableMatch(reg,raw){ const name=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+  const sk=nameSkeleton(name); if(!sk) return null;
+  let contains=null,edit=null;
+  for(const p of protectedNames(reg)){ if(p.name===name) continue; const psk=nameSkeleton(p.name);
+    if(sk===psk) return {name:p.name,kind:p.kind,via:"skeleton"};
+    if(!contains&&p.kind==="founder"&&psk.length>=6&&sk.includes(psk)) contains={name:p.name,kind:p.kind,via:"contains-protected"};
+    if(!edit&&p.kind!=="device"&&p.name.replace(/-/g,"").length>=5&&damerau1(name.replace(/-/g,""),p.name.replace(/-/g,"")))
+      edit={name:p.name,kind:p.kind,via:"edit-distance-1"}; }
+  return contains||edit; }
+function checkConfusables(reg,raw,check){ const name=String(raw||"").trim().toLowerCase().replace(/^@/,"").replace(/\.dotship$/,"");
+  const m=confusableMatch(reg,name);
+  const exact=(reg.devices||[]).some(d=>d.name===name||(Array.isArray(d.aliases)&&d.aliases.includes(name)))?"device"
+    :(reg.reserved||[]).includes(name)?"reserved":(reg.claims||[]).some(c=>c.name===name)?"claimed":null;
+  return { name, skeleton:nameSkeleton(name), confusable:!!m, protected_match:m, exact,
+    available:check?check.available:false,
+    reason:m?("Too close to protected name @"+m.name+" ("+m.via+"); impersonation guard.")
+      :exact?("Exact "+exact+" name; not claimable."):(check?check.reason:"No protected-name conflict.") }; }
+
 export function checkName(raw) {
   const name = String(raw || "").trim().toLowerCase();
   if (!NAME_RE.test(name) || name.includes("--") || name.endsWith("-"))
@@ -21,6 +62,8 @@ export function checkName(raw) {
     return { name, available: false, reason: "Reserved by DotShip." };
   if (registry.claims.some(c => c.name === name))
     return { name, available: false, reason: "Already claimed." };
+  const conf = confusableMatch(registry, name);
+  if (conf) return { name, available: false, confusable_with: conf, reason: "Too close to protected name @" + conf.name + " (" + conf.via + "); impersonation guard." };
   return { name, available: true, handle: `@${name}`, path: `/@${name}`, reason: "Available to claim." };
 }
 
@@ -89,6 +132,7 @@ function auditRegistry(reg, digest){
     const caps=c.capabilities||[]; if(new Set(caps).size!==caps.length) warnings.push("duplicate capabilities: "+c.name);
     const age=c.last_checked ? (Date.now()-Date.parse(c.last_checked))/864e5 : Infinity;
     if(!(age<=45)) warnings.push("stale last_checked ("+(c.last_checked||"missing")+"): "+c.name);
+    const conf=confusableMatch(reg,c.name); if(conf) errors.push("confusable with protected name: "+c.name+" ~ "+conf.name+" ("+conf.via+")");
   }
   if(new Set(reserved).size!==reserved.length) errors.push("duplicate reserved names");
   if(reg.counts && reg.counts.records!==claims.length) errors.push("counts.records drift: "+reg.counts.records+" != "+claims.length);
@@ -211,6 +255,7 @@ function verifyBundle(files, digest, reg, check){
 const tools = [
   { name: "check_name", description: "Check whether a DotShip namespace name is available to claim. Device names/aliases are protected.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
   { name: "check_names", description: "Check up to 25 DotShip names in one call: deduped results, available list, summary counts. Device names/aliases are protected.", inputSchema: { type: "object", properties: { names: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 25 } }, required: ["names"] } },
+  { name: "check_confusables", description: "Impersonation guard: is a name confusable with a protected founder/verified/reserved/device name (leet/homoglyph skeleton, founder-name containment, edit-distance-1)? check_name enforces the same guard.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
   { name: "list_templates", description: "List the site templates a claim can generate.", inputSchema: { type: "object", properties: {} } },
   { name: "list_registry", description: "List reserved and claimed DotShip names.", inputSchema: { type: "object", properties: {} } },
   { name: "preview_claim", description: "Preview a claim: handle, template and the exact claim file to submit. Does not register the name.", inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: registry.templates.map(t=>t.id) }, owner: { type: "string" } }, required: ["name"] } }
@@ -238,6 +283,7 @@ const tools = [
 function callTool(name, args = {}) {
   if (name === "check_name") return checkName(args.name);
   if (name === "check_names") return checkNames(args.names);
+  if (name === "check_confusables") return checkConfusables(registry, args.name, checkName(args.name));
   if (name === "list_templates") return { templates: registry.templates };
   if (name === "list_registry") return { reserved: registry.reserved, claims: registry.claims };
   if (name === "preview_claim") {
@@ -282,8 +328,8 @@ function rpc(msg) {
     return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "Invalid params" } };
   try {
     // MCP 2026-07-28 stateless core: no handshake/session; discovery on demand.
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.4.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.5.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.5.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools } };
     if (method === "tools/call") {
@@ -299,7 +345,7 @@ function rpc(msg) {
   } catch (e) { return { jsonrpc: "2.0", id, error: { code: -32603, message: String(e.message || e) } }; }
 }
 
-const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.4.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name) }, templates: registry.templates.map(t => t.id) };
+const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.5.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name) }, templates: registry.templates.map(t => t.id) };
 
 export const server = createServer((req, res) => {
   const send = (code, body, type = "application/json") => { res.writeHead(code, { "content-type": type, "access-control-allow-origin": "*" }); res.end(typeof body === "string" ? body : JSON.stringify(body)); };
