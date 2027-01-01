@@ -1,7 +1,7 @@
 {
  "name": "dotship",
- "version": "2.5.0",
- "description": "DotShip registry MCP server (22 tools). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
+ "version": "2.6.0",
+ "description": "DotShip registry MCP server (22 tools + resources/prompts). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
  "transport": "streamable-http",
  "specVersions": [
   "2026-07-28",
@@ -34,5 +34,17 @@
   "claim_request"
  ],
  "repository": "https://github.com/jarrenmopar-star/dotship",
- "auth": "read tools public; device_action approval-gated; OAuth 2.1 planned for hosted endpoint"
+ "auth": "read tools public; device_action approval-gated; OAuth 2.1 planned for hosted endpoint",
+ "resources": [
+  "dotship://registry",
+  "dotship://templates",
+  "dotship://devices",
+  "dotship://claim-guide",
+  "dotship://tenant/{name}"
+ ],
+ "prompts": [
+  "claim_name",
+  "find_builder",
+  "audit_registry"
+ ]
 }
