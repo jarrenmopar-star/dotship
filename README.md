@@ -23,3 +23,4 @@ With `--check-ownership`, triage fetches the claimant's `url` (SSRF-hardened: HT
 `<a href="https://jarrenmopar-star.github.io/dotship/tenant.html?name=YOUR-NAME">DotShip</a>`
 
 If the page does not contain that link or cannot be checked, the verdict warns and does not add `claim-ownership-verified`; ownership never changes structural validity, the exit code, or auto-invalidation/auto-registration. Ownership is a trust signal for human review. JSON output includes an `ownership` object (`verified`/`not-found`/`unreachable`/`skipped` with a short reason); `--json-out <path>` writes the same JSON verdict to a file. Tests: `node test-ownership.mjs` and `node test-triage.mjs` (no network).
+[![M8ven Score](https://m8ven.ai/badge/mcp/jarrenmopar-star-dotship-wez8js?v=993cc9e19527199fa823a4aa4d2fe18c)](https://m8ven.ai/mcp/jarrenmopar-star-dotship-wez8js?s=readme)
