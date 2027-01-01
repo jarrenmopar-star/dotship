@@ -321,19 +321,104 @@ async function callTool(reg, name, a = {}) {
     default: throw new Error("Unknown tool: " + name);
   }
 }
+// v2.6.0 MCP resources + prompts: clients that browse resources/prompts used to
+// get method-not-found; capabilities declared tools only. Resources are read-only
+// public registry views (devices mapped like list_devices, no addresses/setup);
+// tenant template returns public claim fields only (no owner). Prompts are
+// guided workflows over the existing tools; arguments are length-capped and
+// control-char stripped, and no prompt registers/charges/approves anything.
+const RESOURCES = [
+  { uri: "dotship://registry", name: "registry", title: "DotShip registry", description: "Full public registry: claims, reserved names, templates, devices, connectors.", mimeType: "application/json" },
+  { uri: "dotship://templates", name: "templates", title: "Claim templates", description: "Site templates a claim can generate.", mimeType: "application/json" },
+  { uri: "dotship://devices", name: "devices", title: "Registered devices", description: "Public device names, aliases, roles and declared actions. No addresses.", mimeType: "application/json" },
+  { uri: "dotship://claim-guide", name: "claim-guide", title: "How to claim a name", description: "Claim flow, name rules, impersonation guard and human-review gate.", mimeType: "text/markdown" },
+];
+const RESOURCE_TEMPLATES = [
+  { uriTemplate: "dotship://tenant/{name}", name: "tenant", title: "Tenant record", description: "Public record for one claimed name, e.g. dotship://tenant/wantprompt.", mimeType: "application/json" },
+];
+const PROMPTS = [
+  { name: "claim_name", title: "Claim a DotShip name", description: "Guided claim: check availability + impersonation guard, preview, build the claim packet for human review.", arguments: [
+    { name: "name", description: "Name to claim (3-30 chars, lowercase, starts with a letter)", required: true },
+    { name: "template", description: "Template id (see dotship://templates)", required: false } ] },
+  { name: "find_builder", title: "Find a builder by capability", description: "Search the registry by capability and report trust labels honestly (seed is not adoption).", arguments: [
+    { name: "capability", description: "Capability tag to search for, e.g. mcp", required: true } ] },
+  { name: "audit_registry", title: "Audit the DotShip registry", description: "Run registry_audit and explain errors, warnings and the canonical digest.", arguments: [] },
+];
+function rpcErr(code, message) { const e = new Error(message); e.code = code; return e; }
+function readResource(reg, uri) {
+  if (typeof uri !== "string" || !uri || uri.length > 200) throw rpcErr(-32602, "resources/read requires a uri string (<=200 chars)");
+  const json = (value) => ({ contents: [{ uri, mimeType: "application/json", text: JSON.stringify(value, null, 1) }] });
+  if (uri === "dotship://registry") return json(reg);
+  if (uri === "dotship://templates") return json({ templates: reg.templates || [] });
+  if (uri === "dotship://devices") return json({ devices: (reg.devices || []).map(d => ({ name: d.name, handle: d.handle, aliases: d.aliases || [], role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) });
+  if (uri === "dotship://claim-guide") return { contents: [{ uri, mimeType: "text/markdown", text: [
+    "# Claim a DotShip name", "",
+    "1. `check_name` (or `check_names` for up to 25) — device names/aliases are protected, and `check_confusables` refuses impersonation lookalikes of founder/verified/reserved/device names.",
+    "2. `preview_claim` with a template from `dotship://templates`.",
+    "3. `claim_request` builds the ready-to-submit packet (GitHub issue URL, PR claim file, ownership-proof snippet, bundle sha256). It registers and charges nothing.",
+    "4. A human reviews the claim. The name is yours only once it appears in `dotship://registry` — never report it claimed before then.",
+    "Name rules: 3-30 chars, lowercase letters/numbers/single hyphens, start with a letter. Free; paid upgrades stay held until fulfillment is verified.",
+  ].join("\n") }] };
+  const m = uri.match(/^dotship:\/\/tenant\/([a-z][a-z0-9-]{2,29})$/);
+  if (m) { const c = (reg.claims || []).find(x => x.name === m[1]);
+    if (!c) throw rpcErr(-32002, "Resource not found: " + uri);
+    return json({ name: c.name, handle: "@" + c.name, template: c.template, status: c.status, trust: c.trust,
+      capabilities: c.capabilities || [], desc: c.desc || null, url: c.url || null,
+      claimed: c.claimed || null, last_checked: c.last_checked || null, project_status: c.project_status || null }); }
+  throw rpcErr(-32002, "Resource not found: " + uri);
+}
+function promptArg(args, key, required) {
+  const v = args ? args[key] : undefined;
+  if (v === undefined || v === null) { if (required) throw rpcErr(-32602, "Missing required prompt argument: " + key); return ""; }
+  if (typeof v !== "string") throw rpcErr(-32602, "Prompt argument must be a string: " + key);
+  const clean = v.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 120);
+  if (required && !clean) throw rpcErr(-32602, "Missing required prompt argument: " + key);
+  return clean;
+}
+function getPrompt(reg, name, args) {
+  if (args !== undefined && (!args || typeof args !== "object" || Array.isArray(args)))
+    throw rpcErr(-32602, "prompts/get arguments must be an object");
+  const msg = (description, text) => ({ description, messages: [{ role: "user", content: { type: "text", text } }] });
+  if (name === "claim_name") {
+    const n = promptArg(args, "name", true), t = promptArg(args, "template", false);
+    const ids = (reg.templates || []).map(x => x.id);
+    if (t && !ids.includes(t)) throw rpcErr(-32602, "Unknown template: " + t + " (valid: " + ids.join(", ") + ")");
+    return msg("Claim @" + n + " on DotShip",
+      "Claim the DotShip name \"" + n + "\"" + (t ? " with template \"" + t + "\"" : "") + ". " +
+      "First call check_name and check_confusables; if the name is taken, reserved, a device name/alias, or confusable with a protected name, stop and report why, offering suggest_names alternatives. " +
+      "If available, call preview_claim" + (t ? "" : " (pick a template from dotship://templates with the user)") + ", then claim_request to build the submission packet. " +
+      "Give the user the prefilled GitHub issue URL from the packet. State plainly that nothing is registered or charged yet and a human review decides; do not call the name claimed until it appears in dotship://registry.");
+  }
+  if (name === "find_builder") {
+    const cap = promptArg(args, "capability", true);
+    return msg("Find builders with capability: " + cap,
+      "Find DotShip tenants with the capability \"" + cap + "\". Call search_capability, then resolve_name/verify_name on the best matches. " +
+      "Report each match with template, trust label and URL. Be honest about trust: founder and seed records are not external adoption, and self-reported is not verified-owner. If nothing matches, say so and suggest nearby capability tags from dotship://registry.");
+  }
+  if (name === "audit_registry")
+    return msg("Audit the DotShip registry",
+      "Call registry_audit on the DotShip MCP server. Report ok/errors/warnings, claim counts by status, and the canonical sha256 digest. " +
+      "If ok is false, name each error and which record caused it; do not soften failures. Note that a clean audit proves registry consistency, not external adoption.");
+  throw rpcErr(-32602, "Unknown prompt: " + String(name || ""));
+}
 const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.5.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {} }, serverInfo: { name: "dotship", version: "2.5.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.6.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.6.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
+    if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: RESOURCES } };
+    if (method === "resources/templates/list") return { jsonrpc: "2.0", id, result: { resourceTemplates: RESOURCE_TEMPLATES } };
+    if (method === "resources/read") return { jsonrpc: "2.0", id, result: readResource(await registry(), params.uri) };
+    if (method === "prompts/list") return { jsonrpc: "2.0", id, result: { prompts: PROMPTS } };
+    if (method === "prompts/get") return { jsonrpc: "2.0", id, result: getPrompt(await registry(), params.name, params.arguments) };
     if (method === "tools/call") { const out = await callTool(await registry(), params.name, params.arguments);
       return { jsonrpc: "2.0", id, result: { content: [{ type: "text", text: JSON.stringify(out) }], structuredContent: out } }; }
     if (method === "notifications/initialized") return null;
     return { jsonrpc: "2.0", id, error: { code: -32601, message: "Method not found: " + method } };
-  } catch (e) { return { jsonrpc: "2.0", id, error: { code: -32603, message: String(e.message || e) } }; }
+  } catch (e) { return { jsonrpc: "2.0", id, error: { code: Number.isInteger(e && e.code) ? e.code : -32603, message: String((e && e.message) || e) } }; }
 }
 const worker = {
   async fetch(req) {
