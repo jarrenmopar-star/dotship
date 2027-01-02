@@ -99,6 +99,7 @@ const TOOLS=[
 {name:"claim_bundle",description:"Generate complete deploy-ready tenant bundle for an available name: claim file, index.html, .well-known/agent.json, llms.txt, manifest + sha256 digest. Fail-closed on taken/reserved, bad template, private/non-https URL, secret-like content. Registers/charges nothing.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label <=80"),desc:str("description <=280"),capabilities:{type:"array",items:{type:"string"}},url:str("https URL, no credentials/private host")},["name","template"])},
 {name:"verify_bundle",description:"Verify a claim_bundle before submitting/deploying: exact 4 paths, claim/agent/html/llms consistency, name still available, pending-review only, no script/secret/private content, sha256 digest match. Fail-closed, registers nothing.",inputSchema:S({files:{type:"array",items:{type:"object",properties:{path:str("bundle file path"),content:str("file content")},required:["path","content"]}},digest:str("sha256 hex from claim_bundle")},["files"])},
 {name:"claim_request",description:"Turn an available name into a ready-to-submit claim packet: prefilled GitHub issue URL, PR claim file + branch, ownership-proof snippet, bundle sha256. Same fail-closed gates as claim_bundle. Registers/charges nothing; human review decides.",inputSchema:S({name:str("available name"),template:{type:"string",enum:["agent","tool","directory","storefront","portfolio","linkhub","docs","newsletter","community","api","game","local"]},owner:str("owner label <=80"),desc:str("description <=280"),capabilities:{type:"array",items:{type:"string"}},url:str("https URL, no credentials/private host")},["name","template"])},
+{name:"dvd_status",description:"DVD library status snapshot from the Chromebook hub (stage, ready-for-next-disc, Jellyfin up/down, movie count). Sanitized: no titles, addresses, or paths. Snapshot with updated_at, not a live claim. Eject stays approval-gated via device_action.",inputSchema:S({})},
 {name:"registry_audit",description:"Audit public registry: duplicates, reserved overlap, counts drift, template refs, https-only, private-IP/secret scan, stale checks, canonical sha256 digest.",inputSchema:S({})}
 ].map(t=>({...t,annotations:{readOnlyHint:t.name!=="device_action",destructiveHint:false,idempotentHint:t.name!=="device_action",openWorldHint:false}}));
 
@@ -317,6 +318,7 @@ async function callTool(reg, name, a = {}) {
     case "claim_bundle": { const r=buildBundle(checkName(reg,a.name), reg, a); if(r.bundle) r.bundle.digest=await digestOf(r.bundle.files); return r; }
     case "verify_bundle": { const files=a.files; const cp=Array.isArray(files)?files.find(f=>f&&typeof f.path==="string"&&/^registry\/[a-z0-9-]+\.json$/.test(f.path)):null; const r=verifyBundle(files,a.digest,reg,checkName(reg,cp?cp.path.slice(9,-5):"")); if(a.digest&&/^[0-9a-f]{64}$/.test(a.digest)&&Array.isArray(files)){ r.digest_matches=await digestOf(files)===a.digest; if(!r.digest_matches){r.valid=false;r.errors.push("digest mismatch");} } return r; }
     case "claim_request": { const r=buildBundle(checkName(reg,a.name), reg, a); return buildClaimRequest(r, r.bundle?await digestOf(r.bundle.files):null); }
+    case "dvd_status": return { snapshot: reg.dvd_snapshot || null, live: false, note: "Sanitized snapshot from the HomeRelay DVD agent; check updated_at for freshness. Eject: device_action chromebook eject returns pending-approval and never executes without human approval on the hub." };
     case "registry_audit": return auditRegistry(reg, await digestOf(reg));
     default: throw new Error("Unknown tool: " + name);
   }
@@ -331,6 +333,7 @@ const RESOURCES = [
   { uri: "dotship://registry", name: "registry", title: "DotShip registry", description: "Full public registry: claims, reserved names, templates, devices, connectors.", mimeType: "application/json" },
   { uri: "dotship://templates", name: "templates", title: "Claim templates", description: "Site templates a claim can generate.", mimeType: "application/json" },
   { uri: "dotship://devices", name: "devices", title: "Registered devices", description: "Public device names, aliases, roles and declared actions. No addresses.", mimeType: "application/json" },
+  { uri: "dotship://dvd", name: "dvd", title: "DVD library status", description: "Sanitized DVD rip/Jellyfin snapshot. No titles, addresses, or paths.", mimeType: "application/json" },
   { uri: "dotship://claim-guide", name: "claim-guide", title: "How to claim a name", description: "Claim flow, name rules, impersonation guard and human-review gate.", mimeType: "text/markdown" },
 ];
 const RESOURCE_TEMPLATES = [
@@ -351,6 +354,7 @@ function readResource(reg, uri) {
   if (uri === "dotship://registry") return json(reg);
   if (uri === "dotship://templates") return json({ templates: reg.templates || [] });
   if (uri === "dotship://devices") return json({ devices: (reg.devices || []).map(d => ({ name: d.name, handle: d.handle, aliases: d.aliases || [], role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) });
+  if (uri === "dotship://dvd") return json({ snapshot: reg.dvd_snapshot || null, live: false });
   if (uri === "dotship://claim-guide") return { contents: [{ uri, mimeType: "text/markdown", text: [
     "# Claim a DotShip name", "",
     "1. `check_name` (or `check_names` for up to 25) — device names/aliases are protected, and `check_confusables` refuses impersonation lookalikes of founder/verified/reserved/device names.",
@@ -405,8 +409,8 @@ const SUPPORTED = ["2026-07-28","2025-11-25","2025-06-18","2025-03-26"];
 async function rpc(msg) {
   const { id, method, params = {} } = msg;
   try {
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.6.0" } } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.6.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.7.0" } } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.7.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools: TOOLS } };
     if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: RESOURCES } };
