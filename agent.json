@@ -1,12 +1,13 @@
 {
  "name": "DotShip",
- "version": "2.8.0",
+ "version": "2.9.0",
  "description": "Free builder namespace; claims human-reviewed; nothing charged",
  "url": "https://jarrenmopar-star.github.io/dotship/",
  "free_tier": "Free builder namespace; claims human-reviewed; nothing charged",
  "capabilities": [
   "registry-45-records-0-external",
-  "mcp-23-tools",
+  "mcp-24-tools",
+  "ranked-registry-search",
   "mcp-resources-prompts-completions",
   "dvd-status-snapshot",
   "12-templates",
