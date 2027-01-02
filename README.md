@@ -4,7 +4,7 @@
 Free builder namespace beside WantPrompt: claim a name, pick a template, get a generated site + an MCP layer other AI agents can connect to. FrancoBase is the backend; WantPrompt is proof/tools; DotShip is where builders build and stay.
 ## Run
 - Site: open `site/index.html` (claim checker, templates, registry, generated-site + claim-file downloads)
-- MCP server: `node mcp/server.mjs` (PORT env, default 8791) — POST /mcp JSON-RPC: initialize, tools/list, tools/call (22 tools), resources/list+read, prompts/list+get (see `site/.well-known/mcp.json`); GET /health, /registry.json, /.well-known/agent.json
+- MCP server: `node mcp/server.mjs` (PORT env, default 8791) — POST /mcp JSON-RPC: initialize, tools/list, tools/call (23 tools), resources/list+read, prompts/list+get, completion/complete (see `site/.well-known/mcp.json`); GET /health, /registry.json, /.well-known/agent.json
 - Tests: `node test.mjs` (70 groups) and `node mcp/test.mjs` — or `npm test`
 - License: MIT (see `LICENSE`)
 ## Claim flow
