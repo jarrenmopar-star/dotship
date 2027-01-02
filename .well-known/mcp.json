@@ -1,7 +1,7 @@
 {
  "name": "dotship",
- "version": "2.7.0",
- "description": "DotShip registry MCP server (22 tools + resources/prompts). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
+ "version": "2.8.0",
+ "description": "DotShip registry MCP server (23 tools + resources/prompts/completions). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
  "transport": "streamable-http",
  "specVersions": [
   "2026-07-28",
@@ -47,5 +47,6 @@
   "claim_name",
   "find_builder",
   "audit_registry"
- ]
+ ],
+ "completions": "completion/complete: prompt template/capability args + dotship://tenant/{name}"
 }
