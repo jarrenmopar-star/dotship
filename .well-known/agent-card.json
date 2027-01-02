@@ -8,7 +8,7 @@
    "protocolVersion": "1.0"
   }
  ],
- "version": "2.6.0",
+ "version": "2.7.0",
  "capabilities": {
   "streaming": false,
   "pushNotifications": false,
@@ -114,6 +114,7 @@
     "resolve_name",
     "verify_name",
     "search_capability",
+    "dvd_status",
     "registry_audit",
     "claim_bundle",
     "verify_bundle",

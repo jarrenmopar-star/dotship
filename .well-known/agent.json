@@ -1,6 +1,6 @@
 {
  "name": "DotShip",
- "version": "2.6.0",
+ "version": "2.7.0",
  "description": "One name for you, your agent, and your house \u2014 free builder namespace.",
  "url": "https://jarrenmopar-star.github.io/dotship/",
  "agentCard": "https://jarrenmopar-star.github.io/dotship/.well-known/agent-card.json",
@@ -34,6 +34,7 @@
    "resolve_name",
    "verify_name",
    "search_capability",
+   "dvd_status",
    "registry_audit",
    "claim_bundle",
    "verify_bundle",
