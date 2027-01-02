@@ -1,0 +1,52 @@
+{
+ "ok": true,
+ "service": "dotship",
+ "version": "2.9.0",
+ "tools_total": 24,
+ "tools": [
+  "check_name",
+  "check_names",
+  "check_confusables",
+  "suggest_names",
+  "score_name",
+  "list_templates",
+  "get_template",
+  "list_registry",
+  "preview_claim",
+  "validate_claim",
+  "list_connectors",
+  "connector_config",
+  "list_devices",
+  "device_status",
+  "device_action",
+  "resolve_name",
+  "verify_name",
+  "search_capability",
+  "search_registry",
+  "claim_bundle",
+  "verify_bundle",
+  "claim_request",
+  "dvd_status",
+  "registry_audit"
+ ],
+ "mcp_endpoint": "https://dotship-mcp.vercel.app/api/mcp",
+ "transport": "streamable-http (POST JSON-RPC; GET returns 404, expected)",
+ "commit_sha": "586be03",
+ "updated_at": "2027-01-02T09:12:22Z",
+ "snapshot": "static snapshot generated 2027-01-02T09:12:22Z from live initialize/tools/list/resources/list/prompts/list/completion/search_registry; not a live probe \u2014 POST tools/list for live truth",
+ "claims": "45 claims (12 founder / 25 seed / 8 device-registered), 0 external owners \u2014 seed is not adoption",
+ "paid": "held; free tier permanent",
+ "resources": [
+  "dotship://registry",
+  "dotship://templates",
+  "dotship://devices",
+  "dotship://claim-guide",
+  "dotship://tenant/{name}"
+ ],
+ "prompts": [
+  "claim_name",
+  "find_builder",
+  "audit_registry"
+ ],
+ "completions": "completion/complete: prompt template/capability args + dotship://tenant/{name}"
+}
