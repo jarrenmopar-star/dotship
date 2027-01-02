@@ -1184,19 +1184,19 @@
  "dvd_snapshot": {
   "device": "chromebook.dotship",
   "service": "dvd-library",
-  "stage": "encoding",
+  "stage": "idle",
   "disc_in_drive": false,
   "ready_for_next_disc": true,
-  "percent": 20,
+  "percent": null,
   "jellyfin": "down",
   "movies_in_library": null,
-  "disk_free_gb": 7.1,
+  "disk_free_gb": 7.3,
   "actions": [
    "status",
    "eject"
   ],
   "eject_gate": "approval-required; refused while reading",
-  "updated_at": 1798859066,
+  "updated_at": 1798859998,
   "source": "HomeRelay dvd-relay agent on the hub; snapshot, not a live claim"
  }
 }
