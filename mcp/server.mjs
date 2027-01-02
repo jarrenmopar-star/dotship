@@ -252,6 +252,93 @@ function verifyBundle(files, digest, reg, check){
   return {valid:errors.length===0,errors,name,digest_matches:null};
 }
 
+// v2.9.0 search_registry: one ranked query across claims, devices, templates
+// and connectors, instead of search_capability's unranked substring filter
+// over claims only. Only public mapped fields are searchable or returned:
+// claim owner, device setup/capabilities/francobase_keys and connector how
+// are never indexed (no oracle leak through match/no-match) and never echoed.
+// Scoring is deterministic: exact name 100, name prefix 60, name substring
+// 40, exact capability 50, capability substring 25, template/role/kind/
+// status/action exact 20 (substring 12), description substring 10, plus 15
+// per matched term so multi-term coverage outranks a single-field hit.
+// Trust never adds score; it only breaks ties (verified-owner first), then
+// type order, then name. Fail-closed -32602 on bad query/types/limit.
+function searchRegistry(reg, args = {}) {
+  const bad = (m) => { throw rpcErr(-32602, m); };
+  if (!args || typeof args !== "object" || Array.isArray(args)) bad("search_registry requires an arguments object");
+  if (typeof args.query !== "string") bad("search_registry query must be a string");
+  const query = args.query.replace(/[\u0000-\u001f\u007f]/g, " ").trim().toLowerCase().replace(/\s+/g, " ");
+  if (!query || query.length > 120) bad("search_registry query must be 1-120 chars");
+  const terms = [...new Set(query.split(/[^a-z0-9]+/).filter(Boolean))];
+  if (!terms.length) bad("search_registry query must contain a letter or number");
+  if (terms.length > 8) bad("search_registry query accepts at most 8 terms");
+  const TYPES = ["claim", "device", "template", "connector"];
+  let types = TYPES;
+  if (args.types !== undefined) {
+    if (!Array.isArray(args.types) || !args.types.length || args.types.length > 4 ||
+        args.types.some(t => !TYPES.includes(t)) || new Set(args.types).size !== args.types.length)
+      bad("search_registry types must be a non-empty unique subset of claim/device/template/connector");
+    types = args.types;
+  }
+  let limit = 10;
+  if (args.limit !== undefined) {
+    if (!Number.isInteger(args.limit) || args.limit < 1 || args.limit > 25)
+      bad("search_registry limit must be an integer 1-25");
+    limit = args.limit;
+  }
+  const entities = [];
+  if (types.includes("claim")) for (const c of reg.claims || []) entities.push({
+    out: { type: "claim", name: c.name, handle: "@" + c.name, template: c.template || null,
+      status: c.status || null, trust: c.trust || null, capabilities: c.capabilities || [],
+      desc: c.desc || null, url: c.url || null },
+    trustRank: c.trust === "verified-owner" ? 2 : c.trust === "self-reported" ? 1 : 0,
+    fields: { name: [c.name, "@" + c.name], capability: c.capabilities || [],
+      template: [c.template], status: [c.status, c.trust], description: [c.desc] } });
+  if (types.includes("device")) for (const d of reg.devices || []) entities.push({
+    out: { type: "device", name: d.name, handle: d.handle, aliases: d.aliases || [],
+      role: d.role || null, status: d.status || null, actions: d.actions || [] },
+    trustRank: 0,
+    fields: { name: [d.name, d.handle, ...(d.aliases || [])], role: [d.role],
+      action: d.actions || [], status: [d.status] } });
+  if (types.includes("template")) for (const t of reg.templates || []) entities.push({
+    out: { type: "template", name: t.id, label: t.label || null, desc: t.desc || null },
+    trustRank: 0,
+    fields: { name: [t.id, t.label], description: [t.desc] } });
+  if (types.includes("connector")) for (const c of reg.connectors || []) entities.push({
+    out: { type: "connector", name: c.name, kind: c.type || null },
+    trustRank: 0,
+    fields: { name: [c.name], kind: [c.type] } });
+  const WEIGHTS = { name: [100, 60, 40], capability: [50, 25, 25],
+    template: [20, 12, 12], role: [20, 12, 12], kind: [20, 12, 12],
+    status: [20, 12, 12], action: [20, 12, 12], description: [10, 10, 10] };
+  const scored = [];
+  for (const e of entities) {
+    let score = 0; const matchedTerms = [], matchedFields = new Set();
+    for (const term of terms) {
+      let termHit = false;
+      for (const [field, values] of Object.entries(e.fields)) {
+        let best = 0;
+        for (const v of values) {
+          if (typeof v !== "string" || !v) continue;
+          const lv = v.toLowerCase(), w = WEIGHTS[field];
+          if (lv === term) best = Math.max(best, w[0]);
+          else if (lv.startsWith(term)) best = Math.max(best, w[1]);
+          else if (lv.includes(term)) best = Math.max(best, w[2]);
+        }
+        if (best) { score += best; matchedFields.add(field); termHit = true; }
+      }
+      if (termHit) matchedTerms.push(term);
+    }
+    if (score) scored.push({ ...e.out, score: score + 15 * matchedTerms.length,
+      matched_terms: matchedTerms, matched_fields: [...matchedFields].sort(),
+      _trust: e.trustRank });
+  }
+  const typeOrder = { claim: 0, device: 1, template: 2, connector: 3 };
+  scored.sort((a, b) => b.score - a.score || b._trust - a._trust ||
+    typeOrder[a.type] - typeOrder[b.type] || String(a.name).localeCompare(String(b.name)));
+  const matches = scored.slice(0, limit).map(({ _trust, ...rest }) => rest);
+  return { query, terms, types, total: scored.length, matches, truncated: scored.length > matches.length };
+}
 const tools = [
   { name: "check_name", description: "Check whether a DotShip namespace name is available to claim. Device names/aliases are protected.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
   { name: "check_names", description: "Check up to 25 DotShip names in one call: deduped results, available list, summary counts. Device names/aliases are protected.", inputSchema: { type: "object", properties: { names: { type: "array", items: { type: "string" }, minItems: 1, maxItems: 25 } }, required: ["names"] } },
@@ -274,6 +361,7 @@ const tools = [
   { name: "resolve_name", description: "Resolve a DotShip name to its tenant record (template, capabilities, trust, url).", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
   { name: "verify_name", description: "Verify a name's trust label and last-checked date.", inputSchema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
   { name: "search_capability", description: "Search registry tenants by capability tag.", inputSchema: { type: "object", properties: { capability: { type: "string" } }, required: ["capability"] } },
+  { name: "search_registry", description: "Ranked search across the whole registry (claims, devices, templates, connectors) in one query: deterministic score, matched terms/fields, trust only breaks ties. Public fields only; owner/device setup/connector how are never indexed or returned.", inputSchema: { type: "object", properties: { query: { type: "string" }, types: { type: "array", items: { type: "string", enum: ["claim","device","template","connector"] }, minItems: 1, maxItems: 4 }, limit: { type: "integer", minimum: 1, maximum: 25 } }, required: ["query"] } },
   { name: "claim_bundle", description: "Generate a complete deploy-ready tenant bundle for an available name: claim file, index.html, .well-known/agent.json, llms.txt, manifest + sha256 digest. Fail-closed on taken/reserved names, bad template, private/non-https URLs, secret-like content. Registers nothing, charges nothing.", inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: registry.templates.map(t=>t.id) }, owner: { type: "string" }, desc: { type: "string" }, capabilities: { type: "array", items: { type: "string" } }, url: { type: "string" } }, required: ["name", "template"] } },
   { name: "verify_bundle", description: "Verify a claim_bundle before submitting/deploying: exact 4 paths, claim/agent/html/llms consistency, name still available, pending-review only, no script/secret/private content, sha256 digest match. Fail-closed, registers nothing.", inputSchema: { type: "object", properties: { files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path","content"] } }, digest: { type: "string" } }, required: ["files"] } },
   { name: "claim_request", description: "Turn an available name into a ready-to-submit claim packet: prefilled GitHub issue URL, PR claim file + branch, ownership-proof snippet, bundle sha256. Same fail-closed gates as claim_bundle. Registers/charges nothing; human review decides.", inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: registry.templates.map(t=>t.id) }, owner: { type: "string" }, desc: { type: "string" }, capabilities: { type: "array", items: { type: "string" } }, url: { type: "string" } }, required: ["name", "template"] } },
@@ -312,6 +400,7 @@ function callTool(name, args = {}) {
   if (name === "resolve_name") { const q=normName(args.name); const c=registry.claims.find(x=>x.name===q); if(!c) return { name:q, resolved:false, ...checkName(q) }; return { resolved:true, handle:"@"+c.name, template:c.template, status:c.status, trust:c.trust, capabilities:c.capabilities||[], url:c.url||null }; }
   if (name === "verify_name") { const q=normName(args.name); const c=registry.claims.find(x=>x.name===q); if(!c) return { name:q, verified:false, reason:"not in registry" }; return { name:c.name, verified:c.trust==="verified-owner", trust:c.trust, last_checked:c.last_checked }; }
   if (name === "search_capability") { const q=String(args.capability||"").trim().toLowerCase(); if(!q) return { capability:"", matches:[] }; return { capability:q, matches:registry.claims.filter(c=>(c.capabilities||[]).some(x=>x.includes(q))).map(c=>({handle:"@"+c.name,template:c.template,trust:c.trust})) }; }
+  if (name === "search_registry") return searchRegistry(registry, args);
   if (name === "claim_bundle") { const r=buildBundle(checkName(args.name), registry, args); if(r.bundle) r.bundle.digest=createHash("sha256").update(JSON.stringify(canon(r.bundle.files))).digest("hex"); return r; }
   if (name === "verify_bundle") { const files=args.files; const claimPath=Array.isArray(files)?files.find(f=>f&&typeof f.path==="string"&&/^registry\/[a-z0-9-]+\.json$/.test(f.path)):null; const nm=claimPath?claimPath.path.slice(9,-5):""; const r=verifyBundle(files,args.digest,registry,checkName(nm)); if(args.digest&&/^[0-9a-f]{64}$/.test(args.digest)&&Array.isArray(files)){ r.digest_matches=createHash("sha256").update(JSON.stringify(canon(files))).digest("hex")===args.digest; if(!r.digest_matches){r.valid=false;r.errors.push("digest mismatch");} } return r; }
   if (name === "claim_request") { const r=buildBundle(checkName(args.name), registry, args); return buildClaimRequest(r, r.bundle?createHash("sha256").update(JSON.stringify(canon(r.bundle.files))).digest("hex"):null); }
@@ -393,7 +482,7 @@ function getPrompt(reg, name, args) {
   if (name === "find_builder") {
     const cap = promptArg(args, "capability", true);
     return msg("Find builders with capability: " + cap,
-      "Find DotShip tenants with the capability \"" + cap + "\". Call search_capability, then resolve_name/verify_name on the best matches. " +
+      "Find DotShip tenants with the capability \"" + cap + "\". Call search_registry with that capability as the query and types [\"claim\"], then resolve_name/verify_name on the best matches. " +
       "Report each match with template, trust label and URL. Be honest about trust: founder and seed records are not external adoption, and self-reported is not verified-owner. If nothing matches, say so and suggest nearby capability tags from dotship://registry.");
   }
   if (name === "audit_registry")
@@ -465,8 +554,8 @@ function rpc(msg) {
     return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "Invalid params" } };
   try {
     // MCP 2026-07-28 stateless core: no handshake/session; discovery on demand.
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: { name: "dotship", version: "2.8.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: { name: "dotship", version: "2.8.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: { name: "dotship", version: "2.9.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: { name: "dotship", version: "2.9.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools } };
     if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: RESOURCES } };
@@ -488,7 +577,7 @@ function rpc(msg) {
   } catch (e) { return { jsonrpc: "2.0", id, error: { code: Number.isInteger(e && e.code) ? e.code : -32603, message: String((e && e.message) || e) } }; }
 }
 
-const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.8.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name), resources: RESOURCES.map(r => r.uri), prompts: PROMPTS.map(p => p.name) }, templates: registry.templates.map(t => t.id) };
+const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.9.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name), resources: RESOURCES.map(r => r.uri), prompts: PROMPTS.map(p => p.name) }, templates: registry.templates.map(t => t.id) };
 
 export const server = createServer((req, res) => {
   const send = (code, body, type = "application/json") => { res.writeHead(code, { "content-type": type, "access-control-allow-origin": "*" }); res.end(typeof body === "string" ? body : JSON.stringify(body)); };
