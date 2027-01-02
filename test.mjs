@@ -8,7 +8,7 @@ try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
   const health = await (await fetch(base + "/health")).json(); assert.equal(health.ok, true);
   const init = await rpc("initialize", { protocolVersion: "2025-03-26" }); assert.equal(init.result.serverInfo.name, "dotship");
-  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 23);
+  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 24);
   const free = await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } }); assert.equal(free.result.structuredContent.available, true);
   const taken = await rpc("tools/call", { name: "check_name", arguments: { name: "wantprompt" } }); assert.equal(taken.result.structuredContent.available, false);
   const bad = await rpc("tools/call", { name: "check_name", arguments: { name: "NO WAY!" } }); assert.equal(bad.result.structuredContent.available, false);
@@ -206,7 +206,7 @@ try {
   assert.ok(confSuggest.result.structuredContent.suggestions.every(r=>r.available===false));
   // v2.6.0: MCP resources + prompts
   const init26 = await rpc("initialize", { protocolVersion: "2025-11-25" });
-  assert.equal(init26.result.serverInfo.version, "2.8.0");
+  assert.equal(init26.result.serverInfo.version, "2.9.0");
   assert.deepEqual(Object.keys(init26.result.capabilities).sort(), ["completions", "prompts", "resources", "tools"]);
   const disc = await rpc("server/discover", {});
   assert.deepEqual(Object.keys(disc.result.capabilities).sort(), ["completions", "prompts", "resources", "tools"]);
@@ -249,6 +249,7 @@ try {
   assert.equal(claimPrompt.result.messages[0].role, "user");
   const findPrompt = await rpc("prompts/get", { name: "find_builder", arguments: { capability: "mcp" } });
   assert.match(findPrompt.result.messages[0].content.text, /seed records are not external adoption/);
+  assert.match(findPrompt.result.messages[0].content.text, /search_registry/);
   const auditPrompt = await rpc("prompts/get", { name: "audit_registry" });
   assert.match(auditPrompt.result.messages[0].content.text, /registry_audit/);
   assert.equal((await rpc("prompts/get", { name: "nope", arguments: {} })).error.code, -32602);
@@ -294,5 +295,46 @@ try {
   assert.ok(!hostileComp.error.message.includes("\nIGNORE") && hostileComp.error.message.length < 160, "completion error echo sanitized+capped");
   assert.deepEqual(card.mcp.resources, resList.result.resources.map(r => r.uri));
   assert.deepEqual(card.mcp.prompts, ["claim_name", "find_builder", "audit_registry"]);
-  console.log("ALL TESTS PASS (76 assertions groups)");
+// v2.9.0: search_registry ranked discovery
+  const sr = (args) => rpc("tools/call", { name: "search_registry", arguments: args });
+  const srExact = await sr({ query: "wantprompt" });
+  assert.equal(srExact.result.structuredContent.matches[0].name, "wantprompt");
+  assert.equal(srExact.result.structuredContent.matches[0].type, "claim");
+  assert.ok(srExact.result.structuredContent.matches[0].score >= 115, "exact name outranks substring hits");
+  assert.deepEqual(srExact.result.structuredContent.matches[0].matched_terms, ["wantprompt"]);
+  const srMcp = await sr({ query: "mcp", types: ["claim"] });
+  assert.ok(srMcp.result.structuredContent.total >= 2, "capability mcp finds claims");
+  assert.ok(srMcp.result.structuredContent.matches.every(m => m.type === "claim" && m.matched_terms.includes("mcp")));
+  assert.ok(srMcp.result.structuredContent.matches[0].matched_fields.includes("capability"), "capability-exact claim ranks first");
+  const srScores = srMcp.result.structuredContent.matches.map(m => m.score);
+  assert.deepEqual(srScores, [...srScores].sort((a, b) => b - a), "matches ranked by score desc");
+  const srMulti = await sr({ query: "proof mcp", types: ["claim"] });
+  assert.equal(srMulti.result.structuredContent.matches[0].name, "wantprompt", "multi-term coverage wins");
+  assert.deepEqual(srMulti.result.structuredContent.matches[0].matched_terms, ["proof", "mcp"]);
+  const srDevice = await sr({ query: "ea9500", types: ["device"] });
+  assert.equal(srDevice.result.structuredContent.matches[0].name, "router", "device alias searchable");
+  assert.ok(srDevice.result.structuredContent.matches.every(m => !("setup" in m) && !("francobase_keys" in m) && !("capabilities" in m)), "device search leaks private fields");
+  const srTypesOff = await sr({ query: "wantprompt", types: ["device"] });
+  assert.equal(srTypesOff.result.structuredContent.total, 0, "types filter excludes claims");
+  const srTpl = await sr({ query: "storefront", types: ["template"] });
+  assert.equal(srTpl.result.structuredContent.matches[0].name, "storefront");
+  const srConn = await sr({ query: "claude", types: ["connector"] });
+  assert.ok(srConn.result.structuredContent.matches.some(m => /claude/i.test(m.name)), "connector searchable");
+  assert.ok(srConn.result.structuredContent.matches.every(m => !("how" in m)), "connector how leaked");
+  const srLimit = await sr({ query: "agent", limit: 3 });
+  assert.equal(srLimit.result.structuredContent.matches.length, 3);
+  assert.ok(srLimit.result.structuredContent.total > 3 && srLimit.result.structuredContent.truncated === true, "limit truncates honestly");
+  const srNone = await sr({ query: "zzqqxxyy" });
+  assert.deepEqual([srNone.result.structuredContent.total, srNone.result.structuredContent.matches], [0, []], "no-match is empty, not error");
+  for (const badArgs of [{}, { query: "" }, { query: "   " }, { query: "!!!" }, { query: 42 },
+      { query: "x".repeat(121) }, { query: "a b c d e f g h i" },
+      { query: "mcp", types: [] }, { query: "mcp", types: ["claim", "claim"] },
+      { query: "mcp", types: ["owner"] }, { query: "mcp", types: "claim" },
+      { query: "mcp", limit: 0 }, { query: "mcp", limit: 26 }, { query: "mcp", limit: 2.5 },
+      { query: "mcp", limit: "3" }])
+    assert.equal((await sr(badArgs)).error.code, -32602, JSON.stringify(badArgs).slice(0, 60));
+  const srOracle = await sr({ query: "terminal" });
+  assert.equal(srOracle.result.structuredContent.total, 0, "device setup text is not indexed (no oracle)");
+  assert.ok(!JSON.stringify(srMcp.result.structuredContent).includes('"owner"'), "claim owner never returned");
+  console.log("ALL TESTS PASS (82 assertions groups)");
 } finally { srv.kill(); }
