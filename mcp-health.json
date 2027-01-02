@@ -1,8 +1,8 @@
 {
  "ok": true,
  "service": "dotship",
- "version": "2.6.0",
- "tools_total": 22,
+ "version": "2.7.0",
+ "tools_total": 23,
  "tools": [
   "check_name",
   "check_names",
@@ -25,6 +25,7 @@
   "claim_bundle",
   "verify_bundle",
   "claim_request",
+  "dvd_status",
   "registry_audit"
  ],
  "mcp_endpoint": "https://dotship-mcp.vercel.app/api/mcp",
