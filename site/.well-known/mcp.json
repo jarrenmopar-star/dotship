@@ -1,0 +1,53 @@
+{
+ "name": "dotship",
+ "version": "2.9.0",
+ "description": "DotShip registry MCP server (24 tools + resources/prompts/completions). Hosted endpoint live: https://dotship-mcp.vercel.app/api/mcp.",
+ "transport": "streamable-http",
+ "specVersions": [
+  "2026-07-28",
+  "2025-11-25",
+  "2025-06-18",
+  "2025-03-26"
+ ],
+ "tools": [
+  "check_name",
+  "check_names",
+  "check_confusables",
+  "suggest_names",
+  "score_name",
+  "list_templates",
+  "get_template",
+  "list_registry",
+  "preview_claim",
+  "validate_claim",
+  "list_connectors",
+  "connector_config",
+  "list_devices",
+  "device_status",
+  "device_action",
+  "resolve_name",
+  "verify_name",
+  "search_capability",
+  "search_registry",
+  "dvd_status",
+  "registry_audit",
+  "claim_bundle",
+  "verify_bundle",
+  "claim_request"
+ ],
+ "repository": "https://github.com/jarrenmopar-star/dotship",
+ "auth": "read tools public; device_action approval-gated; OAuth 2.1 planned for hosted endpoint",
+ "resources": [
+  "dotship://registry",
+  "dotship://templates",
+  "dotship://devices",
+  "dotship://claim-guide",
+  "dotship://tenant/{name}"
+ ],
+ "prompts": [
+  "claim_name",
+  "find_builder",
+  "audit_registry"
+ ],
+ "completions": "completion/complete: prompt template/capability args + dotship://tenant/{name}"
+}
