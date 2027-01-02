@@ -402,6 +402,59 @@ function getPrompt(reg, name, args) {
       "If ok is false, name each error and which record caused it; do not soften failures. Note that a clean audit proves registry consistency, not external adoption.");
   throw rpcErr(-32602, "Unknown prompt: " + String(name || ""));
 }
+// v2.8.0 MCP completions: completion/complete for prompt arguments and the
+// tenant resource template, so clients can autocomplete template ids,
+// capability tags and tenant names instead of guessing. Values come only
+// from public registry fields (template ids, claim names, capability tags);
+// claim_name's name argument deliberately completes to nothing — suggesting
+// existing (taken) names for a new claim would mislead. Fail-closed:
+// unknown ref/argument or malformed params are -32602, echoed input is
+// control-stripped and capped, values capped at 100 with honest total/hasMore.
+function completeCompletion(reg, params) {
+  const bad = (m) => { throw rpcErr(-32602, m); };
+  const echo = (v) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 80);
+  if (!params || typeof params !== "object" || Array.isArray(params)) bad("completion/complete requires params object");
+  const { ref, argument, context } = params;
+  if (!ref || typeof ref !== "object" || Array.isArray(ref)) bad("completion/complete requires ref object");
+  if (!argument || typeof argument !== "object" || Array.isArray(argument)) bad("completion/complete requires argument object");
+  if (typeof argument.name !== "string" || !argument.name || argument.name.length > 64) bad("completion argument.name must be a string (<=64 chars)");
+  if (typeof argument.value !== "string" || argument.value.length > 120) bad("completion argument.value must be a string (<=120 chars)");
+  if (context !== undefined) {
+    if (!context || typeof context !== "object" || Array.isArray(context)) bad("completion context must be an object");
+    if (context.arguments !== undefined) {
+      const ca = context.arguments;
+      if (!ca || typeof ca !== "object" || Array.isArray(ca) || Object.keys(ca).length > 16 ||
+          Object.values(ca).some(v => typeof v !== "string" || v.length > 120))
+        bad("completion context.arguments must be an object of <=16 string values (<=120 chars)");
+    }
+  }
+  const prefix = argument.value.replace(/[\u0000-\u001f\u007f]/g, "").trim().toLowerCase();
+  const finish = (all) => {
+    const matched = [...new Set(all)].filter(v => typeof v === "string" && v.toLowerCase().startsWith(prefix));
+    return { completion: { values: matched.slice(0, 100), total: matched.length, hasMore: matched.length > 100 } };
+  };
+  if (ref.type === "ref/prompt") {
+    const prompt = PROMPTS.find(p => p.name === ref.name);
+    if (!prompt) bad("Unknown prompt in completion ref: " + echo(ref.name));
+    if (!prompt.arguments.some(a => a.name === argument.name))
+      bad("Unknown argument for prompt " + prompt.name + ": " + echo(argument.name));
+    if (prompt.name === "claim_name" && argument.name === "template")
+      return finish((reg.templates || []).map(t => t.id));
+    if (prompt.name === "find_builder" && argument.name === "capability") {
+      const counts = new Map();
+      for (const c of reg.claims || []) for (const cap of c.capabilities || [])
+        if (typeof cap === "string") counts.set(cap, (counts.get(cap) || 0) + 1);
+      return finish([...counts.keys()].sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b)));
+    }
+    return finish([]); // claim_name name: no honest suggestions (existing names are taken)
+  }
+  if (ref.type === "ref/resource") {
+    if (ref.uri !== "dotship://tenant/{name}") bad("Unknown resource template in completion ref: " + echo(ref.uri));
+    if (argument.name !== "name") bad("Unknown argument for resource template dotship://tenant/{name}: " + echo(argument.name));
+    return finish((reg.claims || []).map(c => c.name).sort());
+  }
+  bad("completion ref.type must be ref/prompt or ref/resource: " + echo(ref.type));
+}
 const SUPPORTED = ["2026-07-28", "2025-11-25", "2025-06-18", "2025-03-26"];
 for (const t of tools) t.annotations = { readOnlyHint: t.name !== "device_action", destructiveHint: false, idempotentHint: t.name !== "device_action", openWorldHint: false };
 function rpc(msg) {
@@ -412,8 +465,8 @@ function rpc(msg) {
     return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "Invalid params" } };
   try {
     // MCP 2026-07-28 stateless core: no handshake/session; discovery on demand.
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.7.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.7.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: { name: "dotship", version: "2.8.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {}, completions: {} }, serverInfo: { name: "dotship", version: "2.8.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools } };
     if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: RESOURCES } };
@@ -421,6 +474,7 @@ function rpc(msg) {
     if (method === "resources/read") return { jsonrpc: "2.0", id, result: readResource(registry, params.uri) };
     if (method === "prompts/list") return { jsonrpc: "2.0", id, result: { prompts: PROMPTS } };
     if (method === "prompts/get") return { jsonrpc: "2.0", id, result: getPrompt(registry, params.name, params.arguments) };
+    if (method === "completion/complete") return { jsonrpc: "2.0", id, result: completeCompletion(registry, params) };
     if (method === "tools/call") {
       if (typeof params.name !== "string" || !params.name || (params.arguments !== undefined && (!params.arguments || typeof params.arguments !== "object" || Array.isArray(params.arguments))))
         return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "tools/call requires a tool name and an object arguments value" } };
@@ -434,7 +488,7 @@ function rpc(msg) {
   } catch (e) { return { jsonrpc: "2.0", id, error: { code: Number.isInteger(e && e.code) ? e.code : -32603, message: String((e && e.message) || e) } }; }
 }
 
-const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.7.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name), resources: RESOURCES.map(r => r.uri), prompts: PROMPTS.map(p => p.name) }, templates: registry.templates.map(t => t.id) };
+const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.8.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name), resources: RESOURCES.map(r => r.uri), prompts: PROMPTS.map(p => p.name) }, templates: registry.templates.map(t => t.id) };
 
 export const server = createServer((req, res) => {
   const send = (code, body, type = "application/json") => { res.writeHead(code, { "content-type": type, "access-control-allow-origin": "*" }); res.end(typeof body === "string" ? body : JSON.stringify(body)); };
