@@ -277,6 +277,7 @@ const tools = [
   { name: "claim_bundle", description: "Generate a complete deploy-ready tenant bundle for an available name: claim file, index.html, .well-known/agent.json, llms.txt, manifest + sha256 digest. Fail-closed on taken/reserved names, bad template, private/non-https URLs, secret-like content. Registers nothing, charges nothing.", inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: registry.templates.map(t=>t.id) }, owner: { type: "string" }, desc: { type: "string" }, capabilities: { type: "array", items: { type: "string" } }, url: { type: "string" } }, required: ["name", "template"] } },
   { name: "verify_bundle", description: "Verify a claim_bundle before submitting/deploying: exact 4 paths, claim/agent/html/llms consistency, name still available, pending-review only, no script/secret/private content, sha256 digest match. Fail-closed, registers nothing.", inputSchema: { type: "object", properties: { files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, content: { type: "string" } }, required: ["path","content"] } }, digest: { type: "string" } }, required: ["files"] } },
   { name: "claim_request", description: "Turn an available name into a ready-to-submit claim packet: prefilled GitHub issue URL, PR claim file + branch, ownership-proof snippet, bundle sha256. Same fail-closed gates as claim_bundle. Registers/charges nothing; human review decides.", inputSchema: { type: "object", properties: { name: { type: "string" }, template: { type: "string", enum: registry.templates.map(t=>t.id) }, owner: { type: "string" }, desc: { type: "string" }, capabilities: { type: "array", items: { type: "string" } }, url: { type: "string" } }, required: ["name", "template"] } },
+  { name: "dvd_status", description: "DVD library status snapshot from the Chromebook hub (stage, ready-for-next-disc, Jellyfin up/down, movie count). Sanitized: no titles, addresses, or paths. Snapshot with updated_at, not a live claim. Eject stays approval-gated via device_action.", inputSchema: { type: "object", properties: {} } },
   { name: "registry_audit", description: "Audit the public registry: duplicate/reserved names, counts drift, template refs, https-only URLs, private-IP/secret leak scan, stale checks, canonical sha256 digest.", inputSchema: { type: "object", properties: {} } }
 ];
 
@@ -314,6 +315,7 @@ function callTool(name, args = {}) {
   if (name === "claim_bundle") { const r=buildBundle(checkName(args.name), registry, args); if(r.bundle) r.bundle.digest=createHash("sha256").update(JSON.stringify(canon(r.bundle.files))).digest("hex"); return r; }
   if (name === "verify_bundle") { const files=args.files; const claimPath=Array.isArray(files)?files.find(f=>f&&typeof f.path==="string"&&/^registry\/[a-z0-9-]+\.json$/.test(f.path)):null; const nm=claimPath?claimPath.path.slice(9,-5):""; const r=verifyBundle(files,args.digest,registry,checkName(nm)); if(args.digest&&/^[0-9a-f]{64}$/.test(args.digest)&&Array.isArray(files)){ r.digest_matches=createHash("sha256").update(JSON.stringify(canon(files))).digest("hex")===args.digest; if(!r.digest_matches){r.valid=false;r.errors.push("digest mismatch");} } return r; }
   if (name === "claim_request") { const r=buildBundle(checkName(args.name), registry, args); return buildClaimRequest(r, r.bundle?createHash("sha256").update(JSON.stringify(canon(r.bundle.files))).digest("hex"):null); }
+  if (name === "dvd_status") { const snap=registry.dvd_snapshot||null; return { snapshot:snap, live:false, note:"Sanitized snapshot from the HomeRelay DVD agent; check updated_at for freshness. Eject: device_action chromebook eject returns pending-approval and never executes without human approval on the hub." }; }
   if (name === "registry_audit") return auditRegistry(registry, createHash("sha256").update(JSON.stringify(canon(registry))).digest("hex"));
   throw new Error(`Unknown tool: ${name}`);
 }
@@ -328,6 +330,7 @@ const RESOURCES = [
   { uri: "dotship://registry", name: "registry", title: "DotShip registry", description: "Full public registry: claims, reserved names, templates, devices, connectors.", mimeType: "application/json" },
   { uri: "dotship://templates", name: "templates", title: "Claim templates", description: "Site templates a claim can generate.", mimeType: "application/json" },
   { uri: "dotship://devices", name: "devices", title: "Registered devices", description: "Public device names, aliases, roles and declared actions. No addresses.", mimeType: "application/json" },
+  { uri: "dotship://dvd", name: "dvd", title: "DVD library status", description: "Sanitized DVD rip/Jellyfin snapshot. No titles, addresses, or paths.", mimeType: "application/json" },
   { uri: "dotship://claim-guide", name: "claim-guide", title: "How to claim a name", description: "Claim flow, name rules, impersonation guard and human-review gate.", mimeType: "text/markdown" },
 ];
 const RESOURCE_TEMPLATES = [
@@ -348,6 +351,7 @@ function readResource(reg, uri) {
   if (uri === "dotship://registry") return json(reg);
   if (uri === "dotship://templates") return json({ templates: reg.templates || [] });
   if (uri === "dotship://devices") return json({ devices: (reg.devices || []).map(d => ({ name: d.name, handle: d.handle, aliases: d.aliases || [], role: d.role, connector: d.connector, status: d.status, actions: d.actions || [] })) });
+  if (uri === "dotship://dvd") return json({ snapshot: reg.dvd_snapshot || null, live: false });
   if (uri === "dotship://claim-guide") return { contents: [{ uri, mimeType: "text/markdown", text: [
     "# Claim a DotShip name", "",
     "1. `check_name` (or `check_names` for up to 25) — device names/aliases are protected, and `check_confusables` refuses impersonation lookalikes of founder/verified/reserved/device names.",
@@ -408,8 +412,8 @@ function rpc(msg) {
     return { jsonrpc: "2.0", id: id ?? null, error: { code: -32602, message: "Invalid params" } };
   try {
     // MCP 2026-07-28 stateless core: no handshake/session; discovery on demand.
-    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.6.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
-    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.6.0" } } };
+    if (method === "server/discover") return { jsonrpc: "2.0", id, result: { protocolVersions: SUPPORTED, capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.7.0" }, instructions: "Read tools are public. device_action state-changing requests return pending-approval and never execute." } };
+    if (method === "initialize") return { jsonrpc: "2.0", id, result: { protocolVersion: SUPPORTED.includes(params.protocolVersion) ? params.protocolVersion : "2025-11-25", capabilities: { tools: {}, resources: {}, prompts: {} }, serverInfo: { name: "dotship", version: "2.7.0" } } };
     if (method === "ping") return { jsonrpc: "2.0", id, result: {} };
     if (method === "tools/list") return { jsonrpc: "2.0", id, result: { tools } };
     if (method === "resources/list") return { jsonrpc: "2.0", id, result: { resources: RESOURCES } };
@@ -430,7 +434,7 @@ function rpc(msg) {
   } catch (e) { return { jsonrpc: "2.0", id, error: { code: Number.isInteger(e && e.code) ? e.code : -32603, message: String((e && e.message) || e) } }; }
 }
 
-const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.6.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name), resources: RESOURCES.map(r => r.uri), prompts: PROMPTS.map(p => p.name) }, templates: registry.templates.map(t => t.id) };
+const agentCard = { name: "DotShip", description: "Claim a builder namespace name; get a site + MCP layer generated. Pool #2 beside WantPrompt.", version: "2.7.0", mcp: { transport: "streamable-http", path: "/mcp", specVersions: SUPPORTED, tools: tools.map(t => t.name), resources: RESOURCES.map(r => r.uri), prompts: PROMPTS.map(p => p.name) }, templates: registry.templates.map(t => t.id) };
 
 export const server = createServer((req, res) => {
   const send = (code, body, type = "application/json") => { res.writeHead(code, { "content-type": type, "access-control-allow-origin": "*" }); res.end(typeof body === "string" ? body : JSON.stringify(body)); };
