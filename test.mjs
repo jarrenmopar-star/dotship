@@ -8,7 +8,7 @@ try {
   for (let i = 0; i < 50; i++) { try { if ((await fetch(base + "/health")).ok) break; } catch {} await new Promise(r => setTimeout(r, 100)); }
   const health = await (await fetch(base + "/health")).json(); assert.equal(health.ok, true);
   const init = await rpc("initialize", { protocolVersion: "2025-03-26" }); assert.equal(init.result.serverInfo.name, "dotship");
-  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 22);
+  const tools = await rpc("tools/list"); assert.equal(tools.result.tools.length, 23);
   const free = await rpc("tools/call", { name: "check_name", arguments: { name: "janes-bakery" } }); assert.equal(free.result.structuredContent.available, true);
   const taken = await rpc("tools/call", { name: "check_name", arguments: { name: "wantprompt" } }); assert.equal(taken.result.structuredContent.available, false);
   const bad = await rpc("tools/call", { name: "check_name", arguments: { name: "NO WAY!" } }); assert.equal(bad.result.structuredContent.available, false);
@@ -206,13 +206,13 @@ try {
   assert.ok(confSuggest.result.structuredContent.suggestions.every(r=>r.available===false));
   // v2.6.0: MCP resources + prompts
   const init26 = await rpc("initialize", { protocolVersion: "2025-11-25" });
-  assert.equal(init26.result.serverInfo.version, "2.6.0");
+  assert.equal(init26.result.serverInfo.version, "2.7.0");
   assert.deepEqual(Object.keys(init26.result.capabilities).sort(), ["prompts", "resources", "tools"]);
   const disc = await rpc("server/discover", {});
   assert.deepEqual(Object.keys(disc.result.capabilities).sort(), ["prompts", "resources", "tools"]);
   const resList = await rpc("resources/list", {});
   assert.deepEqual(resList.result.resources.map(r => r.uri),
-    ["dotship://registry", "dotship://templates", "dotship://devices", "dotship://claim-guide"]);
+    ["dotship://registry", "dotship://templates", "dotship://devices", "dotship://dvd", "dotship://claim-guide"]);
   const tplList = await rpc("resources/templates/list", {});
   assert.equal(tplList.result.resourceTemplates[0].uriTemplate, "dotship://tenant/{name}");
   const regRes = await rpc("resources/read", { uri: "dotship://registry" });
@@ -222,6 +222,12 @@ try {
   const devs = JSON.parse(devRes.result.contents[0].text).devices;
   assert.equal(devs.length, 8);
   assert.ok(devs.every(d => !("setup" in d) && !("device" in d) && !("francobase_keys" in d)), "device resource leaks private fields");
+  const dvd = await rpc("tools/call", { name: "dvd_status", arguments: {} });
+  assert.equal(dvd.result.structuredContent.live, false);
+  assert.equal(dvd.result.structuredContent.snapshot.service, "dvd-library");
+  assert.ok(!JSON.stringify(dvd.result.structuredContent).match(/192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|localhost|\/home\//), "dvd_status leaks private data");
+  const eject = await rpc("tools/call", { name: "device_action", arguments: { name: "chromebook", action: "eject" } });
+  assert.equal(eject.result.structuredContent.result, "pending-approval");
   const guide = await rpc("resources/read", { uri: "dotship://claim-guide" });
   assert.match(guide.result.contents[0].text, /human review/i);
   const tenant = await rpc("resources/read", { uri: "dotship://tenant/wantprompt" });

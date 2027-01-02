@@ -1180,5 +1180,23 @@
   "external": 0,
   "method": "records = len(claims) = 12 founder + 25 seed + 8 device records; external = claims from outside the founder/seed/device pools = 0"
  },
- "connectors_count": 27
+ "connectors_count": 27,
+ "dvd_snapshot": {
+  "device": "chromebook.dotship",
+  "service": "dvd-library",
+  "stage": "encoding",
+  "disc_in_drive": false,
+  "ready_for_next_disc": true,
+  "percent": 2,
+  "jellyfin": "up",
+  "movies_in_library": 26,
+  "disk_free_gb": 6.9,
+  "actions": [
+   "status",
+   "eject"
+  ],
+  "eject_gate": "approval-required; refused while reading",
+  "updated_at": 1798848865,
+  "source": "HomeRelay dvd-relay agent on the hub; snapshot, not a live claim"
+ }
 }
