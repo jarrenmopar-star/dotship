@@ -1188,7 +1188,7 @@
   "disc_in_drive": false,
   "ready_for_next_disc": true,
   "percent": null,
-  "jellyfin": "down",
+  "jellyfin": "up",
   "movies_in_library": null,
   "disk_free_gb": 5.1,
   "actions": [
@@ -1196,7 +1196,7 @@
    "eject"
   ],
   "eject_gate": "approval-required; refused while reading",
-  "updated_at": 1798866285,
+  "updated_at": 1798868987,
   "source": "HomeRelay dvd-relay agent on the hub; snapshot, not a live claim"
  }
 }
